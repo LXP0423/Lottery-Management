@@ -85,31 +85,31 @@ async function loadData() {
   }
 }
 
-// 从API数据构建统计卡片
+// 从API数据构建统计卡片 — 16项核心业务指标
 const statCards = computed<StatCard[]>(() => {
   const o = overview.value;
   const s = stats.value;
   return [
     // 用户信息
     { title: '总用户数', value: s?.totalUsers ?? o?.totalUsers ?? 0, icon: 'mdi:account-group', color: '#2080f0' },
+    { title: '今日新增', value: 0, icon: 'mdi:account-plus', color: '#18a058', suffix: ' (待接口)' },
     { title: '日活跃用户', value: s?.dailyActiveUsers ?? o?.dailyActiveUsers ?? 0, icon: 'mdi:account-check', color: '#f0a020' },
-    { title: '平台总投注', value: s?.totalBetAmount ?? o?.totalBetAmount ?? 0, icon: 'mdi:currency-cny', color: '#E23636', suffix: ' 元' },
-    { title: '总中奖金额', value: s?.totalBonusAmount ?? o?.totalBonusAmount ?? 0, icon: 'mdi:trophy-award', color: '#18a058', suffix: ' 元' },
+    { title: '七日新增', value: 0, icon: 'mdi:account-multiple-plus', color: '#36cfc9', suffix: ' (待接口)' },
+    // 会员信息
+    { title: '会员用户', value: 0, icon: 'mdi:crown', color: '#9c27b0', suffix: ' (待接口)' },
+    { title: '会员转化率', value: 0, icon: 'mdi:chart-line-variant', color: '#eb2f96', suffix: '% (待接口)' },
+    { title: '今日开通', value: 0, icon: 'mdi:star-plus', color: '#722ed1', suffix: ' (待接口)' },
+    { title: '会员套餐', value: 4, icon: 'mdi:card-multiple', color: '#13c2c2', suffix: ' 种' },
     // 充值消费信息
-    { title: '总佣金', value: s?.totalCommission ?? o?.totalCommission ?? 0, icon: 'mdi:hand-coin', color: '#fa541c', suffix: ' 元' },
-    { title: '平台名称', value: 0, icon: 'mdi:domain', color: '#9c27b0', suffix: o?.platformName || '' },
-    { title: '平台版本', value: 0, icon: 'mdi:tag', color: '#36cfc9', suffix: o?.platformVersion || '' },
-    { title: '维护状态', value: 0, icon: 'mdi:wrench', color: s?.isMaintenance ? '#d03050' : '#18a058', suffix: s?.isMaintenance ? '维护中' : '正常运行' },
-    // 版本信息
-    { title: 'Android版本', value: 0, icon: 'mdi:android', color: '#18a058', suffix: o?.androidVersion || '-' },
-    { title: 'iOS版本', value: 0, icon: 'mdi:apple', color: '#909399', suffix: o?.iosVersion || '-' },
-    { title: 'H5版本', value: 0, icon: 'mdi:web', color: '#2080f0', suffix: o?.h5Version || '-' },
-    { title: 'Web版本', value: 0, icon: 'mdi:monitor', color: '#f0a020', suffix: o?.webVersion || '-' },
-    // 联系信息
-    { title: '客服电话', value: 0, icon: 'mdi:phone', color: '#722ed1', suffix: o?.customerServicePhone || '-' },
-    { title: '联系邮箱', value: 0, icon: 'mdi:email', color: '#00bcd4', suffix: o?.contactEmail || '-' },
-    { title: '客服时间', value: 0, icon: 'mdi:clock-outline', color: '#13c2c2', suffix: o?.serviceTime || '-' },
-    { title: '公司名称', value: 0, icon: 'mdi:office-building', color: '#eb2f96', suffix: o?.companyName || '-' }
+    { title: '今日充值', value: 0, icon: 'mdi:cash-plus', color: '#d03050', suffix: ' 币 (待接口)' },
+    { title: '今日消费', value: 0, icon: 'mdi:cash-minus', color: '#ff9800', suffix: ' 币 (待接口)' },
+    { title: '累计投注', value: s?.totalBetAmount ?? o?.totalBetAmount ?? 0, icon: 'mdi:wallet', color: '#52c41a', suffix: ' 元' },
+    { title: '累计中奖', value: s?.totalBonusAmount ?? o?.totalBonusAmount ?? 0, icon: 'mdi:chart-arc', color: '#fa541c', suffix: ' 元' },
+    // 方案信息（含缩水）
+    { title: '总方案数', value: 0, icon: 'mdi:file-document-multiple', color: '#E23636', suffix: ' (待接口)' },
+    { title: '缩水方案数', value: 0, icon: 'mdi:filter-variant', color: '#00bcd4', suffix: ' (待接口)' },
+    { title: '今日方案', value: 0, icon: 'mdi:file-plus', color: '#2f54eb', suffix: ' (待接口)' },
+    { title: '方案命中率', value: 0, icon: 'mdi:target', color: '#a0d911', suffix: '% (待接口)' }
   ];
 });
 
@@ -306,7 +306,7 @@ onMounted(() => {
                 <div class="min-w-0 flex-1">
                   <div class="truncate text-12px text-gray-500">{{ item.title }}</div>
                   <div class="mt-4px truncate text-22px font-bold" :style="{ color: item.color }">
-                    {{ item.value > 0 ? item.value.toLocaleString() : '' }}{{ item.suffix || '' }}
+                    {{ item.value > 0 ? item.value.toLocaleString() : '—' }}{{ item.suffix || '' }}
                   </div>
                   <div v-if="item.trend" class="mt-2px flex items-center gap-2px text-11px">
                     <SvgIcon :icon="item.trendType === 'up' ? 'mdi:trending-up' : 'mdi:trending-down'" :class="item.trendType === 'up' ? 'text-success' : 'text-error'" />

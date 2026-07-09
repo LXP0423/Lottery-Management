@@ -2,7 +2,7 @@
 import { h, onMounted, ref } from 'vue';
 import { NButton, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { fetchSchemeSearch, type SchemeDTO } from '@/service/api/business';
+import { fetchSchemeSearch, fetchSchemeDetail, type SchemeDTO, type SchemeDetailDTO } from '@/service/api/business';
 
 defineOptions({
   name: 'SchemeList'
@@ -90,8 +90,22 @@ function handlePageSizeChange(ps: number) {
   loadData();
 }
 
-function handleView(row: SchemeDTO) {
-  window.$message?.info(`查看方案：${row.schemeTitle}`);
+// ===== 方案详情抽屉 =====
+const detailVisible = ref(false);
+const detailLoading = ref(false);
+const schemeDetail = ref<SchemeDetailDTO | null>(null);
+
+async function handleView(row: SchemeDTO) {
+  detailVisible.value = true;
+  detailLoading.value = true;
+  try {
+    const { data, error } = await fetchSchemeDetail(row.schemeId);
+    if (!error && data) {
+      schemeDetail.value = data;
+    }
+  } finally {
+    detailLoading.value = false;
+  }
 }
 
 const columns: DataTableColumns<SchemeDTO> = [
@@ -236,6 +250,61 @@ onMounted(() => {
         />
       </NCard>
     </NSpace>
+
+    <!-- 方案详情抽屉 -->
+    <NDrawer v-model:show="detailVisible" :width="600" placement="right">
+      <NDrawerContent title="方案详情" closable>
+        <NSpin :show="detailLoading">
+          <NDescriptions v-if="schemeDetail" label-placement="left" bordered :column="2">
+            <NDescriptionsItem label="方案编号">{{ schemeDetail.schemeCode }}</NDescriptionsItem>
+            <NDescriptionsItem label="方案标题">{{ schemeDetail.schemeTitle }}</NDescriptionsItem>
+            <NDescriptionsItem label="用户">{{ schemeDetail.userName }}</NDescriptionsItem>
+            <NDescriptionsItem label="昵称">{{ schemeDetail.nickName }}</NDescriptionsItem>
+            <NDescriptionsItem label="彩种">{{ schemeDetail.lotteryTypeName }}</NDescriptionsItem>
+            <NDescriptionsItem label="玩法">{{ schemeDetail.playMethodName || '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="方案状态">
+              <NTag :type="schemeStatusMap[schemeDetail.schemeStatus]?.type || 'default'" size="small" :bordered="false">
+                {{ schemeDetail.schemeStatusName }}
+              </NTag>
+            </NDescriptionsItem>
+            <NDescriptionsItem label="中奖状态">
+              <NTag :type="winStatusMap[schemeDetail.winStatus]?.type || 'default'" size="small" :bordered="false">
+                {{ schemeDetail.winStatusName }}
+              </NTag>
+            </NDescriptionsItem>
+            <NDescriptionsItem label="方案金额">{{ schemeDetail.totalAmount.toLocaleString() }} 币</NDescriptionsItem>
+            <NDescriptionsItem label="注数">{{ schemeDetail.betCount }}</NDescriptionsItem>
+            <NDescriptionsItem label="倍数">{{ schemeDetail.betMultiple }}</NDescriptionsItem>
+            <NDescriptionsItem label="单价">{{ schemeDetail.unitPrice }} 币</NDescriptionsItem>
+            <NDescriptionsItem label="奖金">{{ schemeDetail.bonusAmount > 0 ? `${schemeDetail.bonusAmount.toLocaleString()} 币` : '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="跟单数">{{ schemeDetail.totalFollowers }}</NDescriptionsItem>
+            <NDescriptionsItem label="跟单金额">{{ schemeDetail.totalFollowAmount.toLocaleString() }} 币</NDescriptionsItem>
+            <NDescriptionsItem label="是否缩水">
+              <NTag :type="schemeDetail.isShrink ? 'success' : 'default'" size="small" :bordered="false">
+                {{ schemeDetail.isShrink ? '是' : '否' }}
+              </NTag>
+            </NDescriptionsItem>
+            <NDescriptionsItem label="是否公开">
+              <NTag :type="schemeDetail.isPublic ? 'success' : 'default'" size="small" :bordered="false">
+                {{ schemeDetail.isPublic ? '是' : '否' }}
+              </NTag>
+            </NDescriptionsItem>
+            <NDescriptionsItem label="创建时间">{{ schemeDetail.createTime ? new Date(schemeDetail.createTime).toLocaleString('zh-CN') : '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="开奖时间">{{ schemeDetail.drawTime ? new Date(schemeDetail.drawTime).toLocaleString('zh-CN') : '-' }}</NDescriptionsItem>
+            <NDescriptionsItem label="投注内容" :span="2">
+              <div class="break-all text-13px">{{ schemeDetail.betContent || '-' }}</div>
+            </NDescriptionsItem>
+            <NDescriptionsItem v-if="schemeDetail.shrinkFilters" label="缩水条件" :span="2">
+              <div class="break-all text-13px">{{ schemeDetail.shrinkFilters }}</div>
+            </NDescriptionsItem>
+            <NDescriptionsItem v-if="schemeDetail.drawNumbers" label="开奖号码" :span="2">
+              <div class="break-all text-13px font-bold text-success">{{ schemeDetail.drawNumbers }}</div>
+            </NDescriptionsItem>
+          </NDescriptions>
+          <NEmpty v-else description="暂无数据" />
+        </NSpin>
+      </NDrawerContent>
+    </NDrawer>
   </div>
 </template>
 

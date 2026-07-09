@@ -16,6 +16,7 @@ interface PagedResult<T> {
 /** 用户DTO */
 export interface UserDTO {
   userGuid: string;
+  userId: number;
   userName: string;
   nickName: string;
   realName: string | null;
@@ -139,6 +140,8 @@ export interface MemberPlanDTO {
 
 /** 平台信息 */
 export interface PlatformDTO {
+  platformId: number;
+  platformGuid: string;
   platformName: string;
   platformVersion: string;
   companyName: string | null;
@@ -148,7 +151,9 @@ export interface PlatformDTO {
   androidDownloadUrl: string | null;
   iosVersion: string | null;
   iosDownloadUrl: string | null;
+  miniProgramVersion: string | null;
   forceUpgrade: boolean;
+  upgradeClientTypes: string | null;
   upgradeDescription: string | null;
   isMaintenance: boolean;
   maintenanceStartTime: string | null;
@@ -163,6 +168,22 @@ export interface PlatformDTO {
   customerServiceQQ: string | null;
   customerServiceWechat: string | null;
   serviceTime: string | null;
+  totalUsers: number;
+  dailyActiveUsers: number;
+  totalBetAmount: number;
+  totalBonusAmount: number;
+  totalCommission: number;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 平台统计概览 */
+export interface PlatformStatsDTO {
+  isMaintenance: boolean;
+  maintenanceStartTime: string | null;
+  maintenanceEndTime: string | null;
+  maintenanceReason: string | null;
+  maintenanceNotice: string | null;
   totalUsers: number;
   dailyActiveUsers: number;
   totalBetAmount: number;
@@ -268,5 +289,253 @@ export function fetchPlatformInfo() {
 export function fetchPlatformOverview() {
   return request<PlatformDTO>({
     url: '/Platform/overview'
+  });
+}
+
+/** 获取平台统计概览 */
+export function fetchPlatformStatsOverview() {
+  return request<PlatformStatsDTO>({
+    url: '/Platform/stats-overview'
+  });
+}
+
+/** 用户统计 */
+export interface UserStatisticsDTO {
+  userId: number;
+  totalSchemes: number;
+  totalBetAmount: number;
+  totalBonusAmount: number;
+  totalFollowers: number;
+  totalFollowAmount: number;
+  winRate: number;
+  memberLevel: string | null;
+  registerTime: string;
+  lastLoginTime: string | null;
+}
+
+/** 获取用户统计信息 */
+export function fetchUserStatistics(userId: number) {
+  return request<UserStatisticsDTO>({
+    url: `/Users/${userId}/statistics`
+  });
+}
+
+/** 用户详情 */
+export interface UserDetailDTO extends UserDTO {
+  userLevels: string | null;
+  multipleDevicePolicy: number;
+  multipleDevicePolicyName: string;
+  isVerified: boolean;
+  remark: string | null;
+}
+
+/** 获取用户详情 */
+export function fetchUserDetail(userGuid: string) {
+  return request<UserDetailDTO>({
+    url: `/Users/${userGuid}`
+  });
+}
+
+/** 账户明细项 */
+export interface AccountDetailDTO {
+  detailId: number;
+  tradeType: number;
+  tradeAmount: number;
+  beforeBalance: number;
+  afterBalance: number;
+  beforeRecharge: number;
+  afterRecharge: number;
+  businessType: number;
+  businessId: number;
+  businessNo: string | null;
+  tradeStatus: number;
+  statusRemark: string | null;
+  remark: string | null;
+  createTime: string;
+}
+
+/** 获取用户账户明细 */
+export function fetchAccountDetails(userId: number, params: {
+  page?: number;
+  pageSize?: number;
+  tradeType?: number;
+  businessType?: number;
+}) {
+  return request<PagedResult<AccountDetailDTO>>({
+    url: `/Account/details/${userId}`,
+    method: 'get',
+    params
+  });
+}
+
+/** 封禁用户 */
+export function fetchBlockUser(userId: number, data: {
+  blockUntil?: string | null;
+  reason: string;
+}) {
+  return request<boolean>({
+    url: `/Users/${userId}/block`,
+    method: 'post',
+    data
+  });
+}
+
+/** 解封用户 */
+export function fetchUnblockUser(userId: number) {
+  return request<boolean>({
+    url: `/Users/${userId}/unblock`,
+    method: 'post'
+  });
+}
+
+/** 余额调整 */
+export function fetchAdjustBalance(userId: number, data: {
+  amount: number;
+  reason: string;
+}) {
+  return request<boolean>({
+    url: `/Users/${userId}/adjust-balance`,
+    method: 'post',
+    data
+  });
+}
+
+/** 热门方案 */
+export interface HotSchemeDTO {
+  schemeId: number;
+  schemeGuid: string;
+  schemeTitle: string;
+  userName: string;
+  nickName: string;
+  lotteryTypeName: string;
+  totalFollowers: number;
+  totalFollowAmount: number;
+  bonusAmount: number;
+  winStatusName: string;
+}
+
+/** 获取热门方案 */
+export function fetchHotSchemes(count?: number) {
+  return request<HotSchemeDTO[]>({
+    url: '/Schemes/hot',
+    method: 'get',
+    params: { count }
+  });
+}
+
+/** 方案详情 */
+export interface SchemeDetailDTO extends SchemeDTO {
+  shrinkFilters: string | null;
+  drawNumbers: string | null;
+  winDetail: string | null;
+  followRecords: Array<{
+    followId: number;
+    userId: number;
+    userName: string;
+    followAmount: number;
+    createTime: string;
+  }> | null;
+}
+
+/** 获取方案详情 */
+export function fetchSchemeDetail(schemeId: number) {
+  return request<SchemeDetailDTO>({
+    url: `/Schemes/${schemeId}`
+  });
+}
+
+// ===================== 用户等级 =====================
+
+/** 用户等级DTO */
+export interface UserLevelDTO {
+  levelId: number;
+  levelGuid: string;
+  levelCode: string;
+  levelName: string;
+  levelType: number;
+  levelTypeName: string;
+  levelNumber: number;
+  minPoints: number;
+  maxPoints: number | null;
+  benefits: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  createdTime: string;
+  updatedTime: string;
+}
+
+/** 等级搜索参数 */
+export interface UserLevelSearchParams {
+  page?: number;
+  pageSize?: number;
+  levelName?: string;
+  levelCode?: string;
+  levelType?: number;
+  isActive?: boolean;
+  sortBy?: string;
+  sortDirection?: string;
+}
+
+/** 等级创建/更新参数 */
+export interface UserLevelFormData {
+  levelCode: string;
+  levelName: string;
+  levelType: number;
+  levelNumber: number;
+  minPoints: number;
+  maxPoints?: number | null;
+  benefits?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+/** 获取等级列表 */
+export function fetchUserLevels(includeInactive?: boolean) {
+  return request<UserLevelDTO[]>({
+    url: '/UserLevels',
+    method: 'get',
+    params: { includeInactive }
+  });
+}
+
+/** 搜索等级 */
+export function fetchUserLevelSearch(data: UserLevelSearchParams) {
+  return request<PagedResult<UserLevelDTO>>({
+    url: '/UserLevels/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 获取等级详情 */
+export function fetchUserLevelDetail(levelId: number) {
+  return request<UserLevelDTO>({
+    url: `/UserLevels/${levelId}`
+  });
+}
+
+/** 创建等级 */
+export function fetchCreateUserLevel(data: UserLevelFormData) {
+  return request<UserLevelDTO>({
+    url: '/UserLevels',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新等级 */
+export function fetchUpdateUserLevel(levelId: number, data: UserLevelFormData) {
+  return request<UserLevelDTO>({
+    url: `/UserLevels/${levelId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除等级 */
+export function fetchDeleteUserLevel(levelId: number) {
+  return request<boolean>({
+    url: `/UserLevels/${levelId}`,
+    method: 'delete'
   });
 }

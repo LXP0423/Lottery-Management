@@ -105,6 +105,14 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       const pass = await loginByToken(loginToken);
 
       if (pass) {
+        // 检查是否是管理员 (permissionLevel >= 5)
+        if (userInfo.permissionLevel && userInfo.permissionLevel < 5) {
+          window.$message?.error('该账号无管理后台权限');
+          resetStore();
+          endLoading();
+          return;
+        }
+
         // Check if the tab needs to be cleared
         const isClear = checkTabClear();
         let needRedirect = redirect;
@@ -133,12 +141,29 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     localStg.set('token', loginToken.token);
     localStg.set('refreshToken', loginToken.refreshToken);
 
-    // 2. get user info
+    // 2. 如果登录返回了用户信息，直接使用；否则请求获取
+    if (loginToken.user) {
+      const info = loginToken.user;
+      // 映射后端字段到前端格式
+      const roles = info.permissionLevel && info.permissionLevel >= 6 ? ['R_SUPER'] : ['R_ADMIN'];
+      Object.assign(userInfo, {
+        userId: info.userId || info.userName,
+        userName: info.userName,
+        nickName: info.nickName,
+        roles: roles,
+        buttons: [],
+        permissionLevel: info.permissionLevel,
+        status: info.status
+      });
+      token.value = loginToken.token;
+      return true;
+    }
+
+    // 3. fallback: 请求获取用户信息
     const pass = await getUserInfo();
 
     if (pass) {
       token.value = loginToken.token;
-
       return true;
     }
 
@@ -149,8 +174,17 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     const { data: info, error } = await fetchGetUserInfo();
 
     if (!error) {
-      // update store
-      Object.assign(userInfo, info);
+      // 映射后端用户信息
+      const roles = info.permissionLevel && info.permissionLevel >= 6 ? ['R_SUPER'] : info.permissionLevel && info.permissionLevel >= 5 ? ['R_ADMIN'] : [];
+      Object.assign(userInfo, {
+        userId: info.userId || info.userName,
+        userName: info.userName,
+        nickName: info.nickName,
+        roles: roles.length > 0 ? roles : info.roles,
+        buttons: info.buttons || [],
+        permissionLevel: info.permissionLevel,
+        status: info.status
+      });
 
       return true;
     }

@@ -85,6 +85,138 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'auth',
+    path: '/auth',
+    component: 'layout.base',
+    meta: {
+      title: 'auth',
+      i18nKey: 'route.auth'
+    },
+    children: [
+      {
+        name: 'auth_admin',
+        path: '/auth/admin',
+        component: 'view.auth_admin',
+        meta: {
+          title: 'auth_admin',
+          i18nKey: 'route.auth_admin'
+        }
+      },
+      {
+        name: 'auth_log',
+        path: '/auth/log',
+        component: 'view.auth_log',
+        meta: {
+          title: 'auth_log',
+          i18nKey: 'route.auth_log'
+        }
+      },
+      {
+        name: 'auth_role',
+        path: '/auth/role',
+        component: 'view.auth_role',
+        meta: {
+          title: 'auth_role',
+          i18nKey: 'route.auth_role'
+        }
+      }
+    ]
+  },
+  {
+    name: 'content',
+    path: '/content',
+    component: 'layout.base',
+    meta: {
+      title: 'content',
+      i18nKey: 'route.content'
+    },
+    children: [
+      {
+        name: 'content_activity',
+        path: '/content/activity',
+        component: 'view.content_activity',
+        meta: {
+          title: 'content_activity',
+          i18nKey: 'route.content_activity'
+        }
+      },
+      {
+        name: 'content_banner',
+        path: '/content/banner',
+        component: 'view.content_banner',
+        meta: {
+          title: 'content_banner',
+          i18nKey: 'route.content_banner'
+        }
+      },
+      {
+        name: 'content_news',
+        path: '/content/news',
+        component: 'view.content_news',
+        meta: {
+          title: 'content_news',
+          i18nKey: 'route.content_news'
+        }
+      }
+    ]
+  },
+  {
+    name: 'dashboard',
+    path: '/dashboard',
+    component: 'layout.base$view.dashboard',
+    meta: {
+      title: 'dashboard',
+      i18nKey: 'route.dashboard'
+    }
+  },
+  {
+    name: 'finance',
+    path: '/finance',
+    component: 'layout.base',
+    meta: {
+      title: 'finance',
+      i18nKey: 'route.finance'
+    },
+    children: [
+      {
+        name: 'finance_consume',
+        path: '/finance/consume',
+        component: 'view.finance_consume',
+        meta: {
+          title: 'finance_consume',
+          i18nKey: 'route.finance_consume'
+        }
+      },
+      {
+        name: 'finance_payment',
+        path: '/finance/payment',
+        component: 'view.finance_payment',
+        meta: {
+          title: 'finance_payment',
+          i18nKey: 'route.finance_payment'
+        }
+      },
+      {
+        name: 'finance_recharge',
+        path: '/finance/recharge',
+        component: 'view.finance_recharge',
+        meta: {
+          title: 'finance_recharge',
+          i18nKey: 'route.finance_recharge'
+        }
+      },
+      {
+        name: 'finance_report',
+        path: '/finance/report',
+        component: 'view.finance_report',
+        meta: {
+          title: 'finance_report',
+          i18nKey: 'route.finance_report'
+        }
+      }
+    ]
+  },
+  {
     name: 'function',
     path: '/function',
     component: 'layout.base',
@@ -239,6 +371,45 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'lottery',
+    path: '/lottery',
+    component: 'layout.base',
+    meta: {
+      title: 'lottery',
+      i18nKey: 'route.lottery'
+    },
+    children: [
+      {
+        name: 'lottery_config',
+        path: '/lottery/config',
+        meta: {
+          title: 'lottery_config',
+          i18nKey: 'route.lottery_config'
+        },
+        children: [
+          {
+            name: 'lottery_config_draw',
+            path: '/lottery/config/draw',
+            component: 'view.lottery_config_draw',
+            meta: {
+              title: 'lottery_config_draw',
+              i18nKey: 'route.lottery_config_draw'
+            }
+          },
+          {
+            name: 'lottery_config_issue',
+            path: '/lottery/config/issue',
+            component: 'view.lottery_config_issue',
+            meta: {
+              title: 'lottery_config_issue',
+              i18nKey: 'route.lottery_config_issue'
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     name: 'manage',
     path: '/manage',
     component: 'layout.base',
@@ -298,6 +469,129 @@ export const generatedRoutes: GeneratedRoute[] = [
           hideInMenu: true,
           roles: ['R_ADMIN'],
           activeMenu: 'manage_user'
+        }
+      }
+    ]
+  },
+  {
+    name: 'match',
+    path: '/match',
+    component: 'layout.base',
+    meta: {
+      title: 'match',
+      i18nKey: 'route.match'
+    },
+    children: [
+      {
+        name: 'match_basketball',
+        path: '/match/basketball',
+        component: 'view.match_basketball',
+        meta: {
+          title: 'match_basketball',
+          i18nKey: 'route.match_basketball'
+        }
+      },
+      {
+        name: 'match_datasource',
+        path: '/match/datasource',
+        component: 'view.match_datasource',
+        meta: {
+          title: 'match_datasource',
+          i18nKey: 'route.match_datasource'
+        }
+      },
+      {
+        name: 'match_football',
+        path: '/match/football',
+        component: 'view.match_football',
+        meta: {
+          title: 'match_football',
+          i18nKey: 'route.match_football'
+        }
+      },
+      {
+        name: 'match_odds',
+        path: '/match/odds',
+        component: 'view.match_odds',
+        meta: {
+          title: 'match_odds',
+          i18nKey: 'route.match_odds'
+        }
+      }
+    ]
+  },
+  {
+    name: 'member',
+    path: '/member',
+    component: 'layout.base',
+    meta: {
+      title: 'member',
+      i18nKey: 'route.member'
+    },
+    children: [
+      {
+        name: 'member_order',
+        path: '/member/order',
+        component: 'view.member_order',
+        meta: {
+          title: 'member_order',
+          i18nKey: 'route.member_order'
+        }
+      },
+      {
+        name: 'member_plan',
+        path: '/member/plan',
+        component: 'view.member_plan',
+        meta: {
+          title: 'member_plan',
+          i18nKey: 'route.member_plan'
+        }
+      },
+      {
+        name: 'member_user',
+        path: '/member/user',
+        component: 'view.member_user',
+        meta: {
+          title: 'member_user',
+          i18nKey: 'route.member_user'
+        }
+      }
+    ]
+  },
+  {
+    name: 'message',
+    path: '/message',
+    component: 'layout.base',
+    meta: {
+      title: 'message',
+      i18nKey: 'route.message'
+    },
+    children: [
+      {
+        name: 'message_inbox',
+        path: '/message/inbox',
+        component: 'view.message_inbox',
+        meta: {
+          title: 'message_inbox',
+          i18nKey: 'route.message_inbox'
+        }
+      },
+      {
+        name: 'message_log',
+        path: '/message/log',
+        component: 'view.message_log',
+        meta: {
+          title: 'message_log',
+          i18nKey: 'route.message_log'
+        }
+      },
+      {
+        name: 'message_template',
+        path: '/message/template',
+        component: 'view.message_template',
+        meta: {
+          title: 'message_template',
+          i18nKey: 'route.message_template'
         }
       }
     ]
@@ -688,6 +982,147 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      }
+    ]
+  },
+  {
+    name: 'scheme',
+    path: '/scheme',
+    component: 'layout.base',
+    meta: {
+      title: 'scheme',
+      i18nKey: 'route.scheme'
+    },
+    children: [
+      {
+        name: 'scheme_list',
+        path: '/scheme/list',
+        component: 'view.scheme_list',
+        meta: {
+          title: 'scheme_list',
+          i18nKey: 'route.scheme_list'
+        }
+      },
+      {
+        name: 'scheme_stats',
+        path: '/scheme/stats',
+        component: 'view.scheme_stats',
+        meta: {
+          title: 'scheme_stats',
+          i18nKey: 'route.scheme_stats'
+        }
+      }
+    ]
+  },
+  {
+    name: 'system',
+    path: '/system',
+    component: 'layout.base',
+    meta: {
+      title: 'system',
+      i18nKey: 'route.system'
+    },
+    children: [
+      {
+        name: 'system_alert',
+        path: '/system/alert',
+        component: 'view.system_alert',
+        meta: {
+          title: 'system_alert',
+          i18nKey: 'route.system_alert'
+        }
+      },
+      {
+        name: 'system_integration',
+        path: '/system/integration',
+        component: 'view.system_integration',
+        meta: {
+          title: 'system_integration',
+          i18nKey: 'route.system_integration'
+        }
+      },
+      {
+        name: 'system_maintenance',
+        path: '/system/maintenance',
+        component: 'view.system_maintenance',
+        meta: {
+          title: 'system_maintenance',
+          i18nKey: 'route.system_maintenance'
+        }
+      },
+      {
+        name: 'system_param',
+        path: '/system/param',
+        component: 'view.system_param',
+        meta: {
+          title: 'system_param',
+          i18nKey: 'route.system_param'
+        }
+      },
+      {
+        name: 'system_platform',
+        path: '/system/platform',
+        component: 'view.system_platform',
+        meta: {
+          title: 'system_platform',
+          i18nKey: 'route.system_platform'
+        }
+      },
+      {
+        name: 'system_task',
+        path: '/system/task',
+        component: 'view.system_task',
+        meta: {
+          title: 'system_task',
+          i18nKey: 'route.system_task'
+        }
+      },
+      {
+        name: 'system_version',
+        path: '/system/version',
+        component: 'view.system_version',
+        meta: {
+          title: 'system_version',
+          i18nKey: 'route.system_version'
+        }
+      }
+    ]
+  },
+  {
+    name: 'user',
+    path: '/user',
+    component: 'layout.base',
+    meta: {
+      title: 'user',
+      i18nKey: 'route.user'
+    },
+    children: [
+      {
+        name: 'user_level',
+        path: '/user/level',
+        component: 'view.user_level',
+        meta: {
+          title: 'user_level',
+          i18nKey: 'route.user_level'
+        }
+      },
+      {
+        name: 'user_list',
+        path: '/user/list',
+        component: 'view.user_list',
+        meta: {
+          title: 'user_list',
+          i18nKey: 'route.user_list'
+        }
+      },
+      {
+        name: 'user_stats',
+        path: '/user/stats',
+        component: 'view.user_stats',
+        meta: {
+          title: 'user_stats',
+          i18nKey: 'route.user_stats'
+        }
       }
     ]
   },

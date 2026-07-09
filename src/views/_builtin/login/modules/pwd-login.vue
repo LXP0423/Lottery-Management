@@ -20,8 +20,8 @@ interface FormModel {
 }
 
 const model: FormModel = reactive({
-  userName: 'Soybean',
-  password: '123456'
+  userName: 'super',
+  password: '111111'
 });
 
 const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {

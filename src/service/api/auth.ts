@@ -1,48 +1,38 @@
 import { request } from '../request';
 
 /**
- * Login
+ * 登录 (对接后端 /api/Users/login)
  *
- * @param userName User name
- * @param password Password
+ * @param userName 用户名/手机号/邮箱
+ * @param password 密码
  */
 export function fetchLogin(userName: string, password: string) {
   return request<Api.Auth.LoginToken>({
-    url: '/auth/login',
+    url: '/Users/login',
     method: 'post',
     data: {
-      userName,
+      username: userName,
       password
     }
   });
 }
 
-/** Get user info */
+/** 获取用户信息 (对接后端 /api/Users/getUserInfo) */
 export function fetchGetUserInfo() {
-  return request<Api.Auth.UserInfo>({ url: '/auth/getUserInfo' });
+  return request<Api.Auth.UserInfo>({ url: '/Users/getUserInfo' });
 }
 
 /**
- * Refresh token
+ * 刷新Token
  *
- * @param refreshToken Refresh token
+ * @param refreshToken 刷新令牌
  */
 export function fetchRefreshToken(refreshToken: string) {
   return request<Api.Auth.LoginToken>({
-    url: '/auth/refreshToken',
+    url: '/Users/refreshToken',
     method: 'post',
     data: {
       refreshToken
     }
   });
-}
-
-/**
- * return custom backend error
- *
- * @param code error code
- * @param msg error message
- */
-export function fetchCustomBackendError(code: string, msg: string) {
-  return request({ url: '/auth/error', params: { code, msg } });
 }

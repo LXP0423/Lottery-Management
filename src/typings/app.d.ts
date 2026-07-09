@@ -899,12 +899,18 @@ declare namespace App {
 
     /** The backend service response data */
     type Response<T = unknown> = {
-      /** The backend service response code */
-      code: string;
-      /** The backend service response message */
-      msg: string;
-      /** The backend service response data */
+      /** 是否成功 */
+      success: boolean;
+      /** HTTP状态码 */
+      status: number;
+      /** 响应消息 */
+      message: string;
+      /** 响应数据 */
       data: T;
+      /** 错误码 */
+      errorCode?: string;
+      /** 时间戳 */
+      timestamp?: string;
     };
 
     /** The demo backend service response data */

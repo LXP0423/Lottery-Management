@@ -39,6 +39,20 @@ declare module "@elegant-router/types" {
     "alova": "/alova";
     "alova_request": "/alova/request";
     "alova_scenes": "/alova/scenes";
+    "auth": "/auth";
+    "auth_admin": "/auth/admin";
+    "auth_log": "/auth/log";
+    "auth_role": "/auth/role";
+    "content": "/content";
+    "content_activity": "/content/activity";
+    "content_banner": "/content/banner";
+    "content_news": "/content/news";
+    "dashboard": "/dashboard";
+    "finance": "/finance";
+    "finance_consume": "/finance/consume";
+    "finance_payment": "/finance/payment";
+    "finance_recharge": "/finance/recharge";
+    "finance_report": "/finance/report";
     "function": "/function";
     "function_hide-child": "/function/hide-child";
     "function_hide-child_one": "/function/hide-child/one";
@@ -52,11 +66,28 @@ declare module "@elegant-router/types" {
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
+    "lottery": "/lottery";
+    "lottery_config": "/lottery/config";
+    "lottery_config_draw": "/lottery/config/draw";
+    "lottery_config_issue": "/lottery/config/issue";
     "manage": "/manage";
     "manage_menu": "/manage/menu";
     "manage_role": "/manage/role";
     "manage_user": "/manage/user";
     "manage_user-detail": "/manage/user-detail/:id";
+    "match": "/match";
+    "match_basketball": "/match/basketball";
+    "match_datasource": "/match/datasource";
+    "match_football": "/match/football";
+    "match_odds": "/match/odds";
+    "member": "/member";
+    "member_order": "/member/order";
+    "member_plan": "/member/plan";
+    "member_user": "/member/user";
+    "message": "/message";
+    "message_inbox": "/message/inbox";
+    "message_log": "/message/log";
+    "message_template": "/message/template";
     "multi-menu": "/multi-menu";
     "multi-menu_first": "/multi-menu/first";
     "multi-menu_first_child": "/multi-menu/first/child";
@@ -95,6 +126,21 @@ declare module "@elegant-router/types" {
     "pro-naive_table": "/pro-naive/table";
     "pro-naive_table_remote": "/pro-naive/table/remote";
     "pro-naive_table_row-edit": "/pro-naive/table/row-edit";
+    "scheme": "/scheme";
+    "scheme_list": "/scheme/list";
+    "scheme_stats": "/scheme/stats";
+    "system": "/system";
+    "system_alert": "/system/alert";
+    "system_integration": "/system/integration";
+    "system_maintenance": "/system/maintenance";
+    "system_param": "/system/param";
+    "system_platform": "/system/platform";
+    "system_task": "/system/task";
+    "system_version": "/system/version";
+    "user": "/user";
+    "user_level": "/user/level";
+    "user_list": "/user/list";
+    "user_stats": "/user/stats";
     "user-center": "/user-center";
   };
 
@@ -147,14 +193,25 @@ declare module "@elegant-router/types" {
     | "500"
     | "about"
     | "alova"
+    | "auth"
+    | "content"
+    | "dashboard"
+    | "finance"
     | "function"
     | "home"
     | "iframe-page"
     | "login"
+    | "lottery"
     | "manage"
+    | "match"
+    | "member"
+    | "message"
     | "multi-menu"
     | "plugin"
     | "pro-naive"
+    | "scheme"
+    | "system"
+    | "user"
     | "user-center"
   >;
 
@@ -180,8 +237,20 @@ declare module "@elegant-router/types" {
     | "iframe-page"
     | "login"
     | "about"
+    | "user-center"
     | "alova_request"
     | "alova_scenes"
+    | "auth_admin"
+    | "auth_log"
+    | "auth_role"
+    | "content_activity"
+    | "content_banner"
+    | "content_news"
+    | "dashboard"
+    | "finance_consume"
+    | "finance_payment"
+    | "finance_recharge"
+    | "finance_report"
     | "function_hide-child_one"
     | "function_hide-child_three"
     | "function_hide-child_two"
@@ -191,10 +260,23 @@ declare module "@elegant-router/types" {
     | "function_tab"
     | "function_toggle-auth"
     | "home"
+    | "lottery_config_draw"
+    | "lottery_config"
+    | "lottery_config_issue"
     | "manage_menu"
     | "manage_role"
     | "manage_user-detail"
     | "manage_user"
+    | "match_basketball"
+    | "match_datasource"
+    | "match_football"
+    | "match_odds"
+    | "member_order"
+    | "member_plan"
+    | "member_user"
+    | "message_inbox"
+    | "message_log"
+    | "message_template"
     | "multi-menu_first_child"
     | "multi-menu_second_child_home"
     | "plugin_barcode"
@@ -221,7 +303,18 @@ declare module "@elegant-router/types" {
     | "pro-naive_form_step"
     | "pro-naive_table_remote"
     | "pro-naive_table_row-edit"
-    | "user-center"
+    | "scheme_list"
+    | "scheme_stats"
+    | "system_alert"
+    | "system_integration"
+    | "system_maintenance"
+    | "system_param"
+    | "system_platform"
+    | "system_task"
+    | "system_version"
+    | "user_level"
+    | "user_list"
+    | "user_stats"
   >;
 
   /**

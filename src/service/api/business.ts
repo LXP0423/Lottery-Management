@@ -879,3 +879,355 @@ export function fetchAdminMemberOrders(params: {
     params
   });
 }
+
+// ===================== 内容管理 =====================
+
+/** 资讯文章 */
+export interface ArticleDTO {
+  articleId: number;
+  articleGuid: string;
+  title: string;
+  subTitle: string | null;
+  content: string;
+  summary: string | null;
+  coverImage: string | null;
+  articleType: number;
+  category: string | null;
+  tags: string | null;
+  author: string | null;
+  source: string | null;
+  viewCount: number;
+  likeCount: number;
+  sortOrder: number;
+  isActive: boolean;
+  isHot: boolean;
+  isTop: boolean;
+  publishTime: string | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 轮播图 */
+export interface BannerDTO {
+  bannerId: number;
+  bannerGuid: string;
+  title: string;
+  imageUrl: string;
+  linkUrl: string | null;
+  bannerType: number;
+  position: string | null;
+  sortOrder: number;
+  width: number | null;
+  height: number | null;
+  startTime: string | null;
+  endTime: string | null;
+  isActive: boolean;
+  description: string | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 活动 */
+export interface ActivityDTO {
+  activityId: number;
+  activityCode: string;
+  activityName: string;
+  activityType: number;
+  activityCategory: string | null;
+  title: string;
+  description: string | null;
+  coverImage: string | null;
+  detailContent: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  status: number;
+  isActive: boolean;
+  isHot: boolean;
+  sortOrder: number;
+  totalParticipants: number;
+  totalRewards: number;
+  viewCount: number;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 资讯文章搜索 */
+export function fetchArticleSearch(data: {
+  page?: number;
+  pageSize?: number;
+  title?: string;
+  articleType?: number;
+  category?: string;
+  isActive?: boolean;
+}) {
+  return request<PagedResult<ArticleDTO>>({
+    url: '/Articles/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 创建文章 */
+export function fetchCreateArticle(data: Partial<ArticleDTO>) {
+  return request<ArticleDTO>({
+    url: '/Articles',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新文章 */
+export function fetchUpdateArticle(articleId: number, data: Partial<ArticleDTO>) {
+  return request<ArticleDTO>({
+    url: `/Articles/${articleId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除文章 */
+export function fetchDeleteArticle(articleId: number) {
+  return request<boolean>({
+    url: `/Articles/${articleId}`,
+    method: 'delete'
+  });
+}
+
+/** 轮播图搜索 */
+export function fetchBannerSearch(data: {
+  page?: number;
+  pageSize?: number;
+  title?: string;
+  bannerType?: number;
+  isActive?: boolean;
+}) {
+  return request<PagedResult<BannerDTO>>({
+    url: '/Banners/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 创建轮播图 */
+export function fetchCreateBanner(data: Partial<BannerDTO>) {
+  return request<BannerDTO>({
+    url: '/Banners',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新轮播图 */
+export function fetchUpdateBanner(bannerId: number, data: Partial<BannerDTO>) {
+  return request<BannerDTO>({
+    url: `/Banners/${bannerId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除轮播图 */
+export function fetchDeleteBanner(bannerId: number) {
+  return request<boolean>({
+    url: `/Banners/${bannerId}`,
+    method: 'delete'
+  });
+}
+
+/** 活动搜索 */
+export function fetchActivitySearch(data: {
+  page?: number;
+  pageSize?: number;
+  activityName?: string;
+  activityType?: number;
+  status?: number;
+  isActive?: boolean;
+}) {
+  return request<PagedResult<ActivityDTO>>({
+    url: '/Activities/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 创建活动 */
+export function fetchCreateActivity(data: Partial<ActivityDTO>) {
+  return request<ActivityDTO>({
+    url: '/Activities',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新活动 */
+export function fetchUpdateActivity(activityId: number, data: Partial<ActivityDTO>) {
+  return request<ActivityDTO>({
+    url: `/Activities/${activityId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除活动 */
+export function fetchDeleteActivity(activityId: number) {
+  return request<boolean>({
+    url: `/Activities/${activityId}`,
+    method: 'delete'
+  });
+}
+
+// ===================== 系统告警 =====================
+
+/** 系统告警 */
+export interface SystemAlertDTO {
+  alertId: number;
+  alertGuid: string;
+  alertLevel: number;
+  alertType: string;
+  title: string;
+  message: string | null;
+  source: string | null;
+  isResolved: boolean;
+  resolvedBy: number | null;
+  resolvedTime: string | null;
+  resolveRemark: string | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 告警搜索 */
+export function fetchSystemAlertSearch(params: {
+  page?: number;
+  pageSize?: number;
+  alertLevel?: number;
+  alertType?: string;
+  isResolved?: boolean;
+}) {
+  return request<PagedResult<SystemAlertDTO>>({
+    url: '/SystemAlerts',
+    method: 'get',
+    params
+  });
+}
+
+/** 解决告警 */
+export function fetchResolveAlert(alertId: number, data: { resolveRemark?: string }) {
+  return request<boolean>({
+    url: `/SystemAlerts/${alertId}/resolve`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除告警 */
+export function fetchDeleteAlert(alertId: number) {
+  return request<boolean>({
+    url: `/SystemAlerts/${alertId}`,
+    method: 'delete'
+  });
+}
+
+// ===================== 操作日志 =====================
+
+/** 系统操作日志 */
+export interface OperationLogDTO {
+  logId: number;
+  operatorId: number | null;
+  operatorName: string | null;
+  operatorType: number;
+  module: string | null;
+  action: string | null;
+  target: string | null;
+  targetId: string | null;
+  operationDetail: string | null;
+  ipAddress: string | null;
+  isSuccess: boolean;
+  errorMessage: string | null;
+  createTime: string;
+}
+
+/** 登录日志 */
+export interface LoginLogDTO {
+  logId: number;
+  userId: number;
+  loginType: string | null;
+  loginResult: string | null;
+  failReason: string | null;
+  deviceType: string | null;
+  deviceId: string | null;
+  userAgent: string | null;
+  ipAddress: string | null;
+  country: string | null;
+  province: string | null;
+  city: string | null;
+  loginTime: string;
+  isSuspicious: boolean;
+  riskLevel: string | null;
+}
+
+/** 用户行为日志 */
+export interface BehaviorLogDTO {
+  logId: number;
+  userId: number;
+  behaviorType: number;
+  actionCode: string | null;
+  pageUrl: string | null;
+  businessData: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  isSuccess: boolean;
+  responseTime: number | null;
+  createTime: string;
+}
+
+/** 搜索系统操作日志 */
+export function fetchSystemLogs(params: {
+  page?: number;
+  pageSize?: number;
+  module?: string;
+  action?: string;
+  operatorId?: number;
+  isSuccess?: boolean;
+  startTime?: string;
+  endTime?: string;
+}) {
+  return request<PagedResult<OperationLogDTO>>({
+    url: '/OperationLogs/system-logs',
+    method: 'get',
+    params
+  });
+}
+
+/** 搜索登录日志 */
+export function fetchLoginLogs(params: {
+  page?: number;
+  pageSize?: number;
+  userId?: number;
+  loginResult?: string;
+  deviceType?: string;
+  startTime?: string;
+  endTime?: string;
+}) {
+  return request<PagedResult<LoginLogDTO>>({
+    url: '/OperationLogs/login-logs',
+    method: 'get',
+    params
+  });
+}
+
+/** 搜索行为日志 */
+export function fetchBehaviorLogs(params: {
+  page?: number;
+  pageSize?: number;
+  userId?: number;
+  behaviorType?: number;
+  isSuccess?: boolean;
+  startTime?: string;
+  endTime?: string;
+}) {
+  return request<PagedResult<BehaviorLogDTO>>({
+    url: '/OperationLogs/behavior-logs',
+    method: 'get',
+    params
+  });
+}

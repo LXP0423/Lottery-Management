@@ -1,117 +1,182 @@
-﻿<script setup lang="tsx">
-import { ref } from 'vue';
+<script setup lang="ts">
+import { h, onMounted, ref } from 'vue';
+import { NButton, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { fetchUserSearch, type UserDTO } from '@/service/api/business';
 
 defineOptions({
-  name: 'auth_admin'
+  name: 'AuthAdmin'
 });
 
-interface AdminRecord {
-  id: number;
-  userName: string;
-  nickName: string;
-  role: 'super' | 'admin' | 'operator';
-  phone: string;
-  email: string;
-  lastLogin: string;
-  status: 'enabled' | 'disabled';
+// 加载状态
+const loading = ref(false);
+const adminList = ref<UserDTO[]>([]);
+const page = ref(1);
+const pageSize = ref(20);
+const totalCount = ref(0);
+
+// 搜索条件
+const searchForm = ref({
+  userName: ''
+});
+
+// 权限等级映射：5=管理员, 6=超级管理员
+const permissionLevelMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
+  5: { label: '管理员', type: 'error' },
+  6: { label: '超级管理员', type: 'error' }
+};
+
+// 用户状态映射：1=正常, 2=冻结, 3=禁用
+const statusMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
+  1: { label: '正常', type: 'success' },
+  2: { label: '冻结', type: 'warning' },
+  3: { label: '禁用', type: 'error' }
+};
+
+// 加载管理员数据（仅展示 permissionLevel >= 5 的用户）
+async function loadData() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchUserSearch({
+      page: page.value,
+      pageSize: pageSize.value,
+      userName: searchForm.value.userName || undefined
+    });
+    if (!error && data) {
+      // 客户端过滤，仅保留管理员（permissionLevel >= 5）
+      const filtered = (data.items || []).filter(item => item.permissionLevel >= 5);
+      adminList.value = filtered;
+      totalCount.value = filtered.length;
+    }
+  } finally {
+    loading.value = false;
+  }
 }
 
-const roleTagMap: Record<string, NaiveUI.ThemeColor> = {
-  super: 'error',
-  admin: 'primary',
-  operator: 'info'
-};
+function handleSearch() {
+  page.value = 1;
+  loadData();
+}
 
-const roleLabel: Record<string, string> = {
-  super: '超级管理员',
-  admin: '管理员',
-  operator: '运营'
-};
+function handleReset() {
+  searchForm.value = { userName: '' };
+  page.value = 1;
+  loadData();
+}
 
-const tableData = ref<AdminRecord[]>([
-  { id: 1, userName: 'admin', nickName: '超级管理员', role: 'super', phone: '13800138000', email: 'admin@zxzs.com', lastLogin: '2026-06-15 09:30:00', status: 'enabled' },
-  { id: 2, userName: 'manager01', nickName: '张经理', role: 'admin', phone: '13800138001', email: 'manager01@zxzs.com', lastLogin: '2026-06-15 08:15:00', status: 'enabled' },
-  { id: 3, userName: 'manager02', nickName: '李经理', role: 'admin', phone: '13800138002', email: 'manager02@zxzs.com', lastLogin: '2026-06-14 17:45:00', status: 'enabled' },
-  { id: 4, userName: 'operator01', nickName: '王运营', role: 'operator', phone: '13800138003', email: 'operator01@zxzs.com', lastLogin: '2026-06-15 10:00:00', status: 'enabled' },
-  { id: 5, userName: 'operator02', nickName: '赵运营', role: 'operator', phone: '13800138004', email: 'operator02@zxzs.com', lastLogin: '2026-06-13 14:20:00', status: 'disabled' },
-  { id: 6, userName: 'operator03', nickName: '钱运营', role: 'operator', phone: '13800138005', email: 'operator03@zxzs.com', lastLogin: '2026-06-12 11:30:00', status: 'enabled' }
-]);
+function handlePageChange(p: number) {
+  page.value = p;
+  loadData();
+}
 
-const pagination = ref({
-  page: 1,
-  pageSize: 10,
-  itemCount: tableData.value.length,
-  showSizePicker: true,
-  pageSizes: [10, 20, 50],
-  prefix: ({ itemCount }: { itemCount?: number }) => `共 ${itemCount} 条`
-});
+function handlePageSizeChange(ps: number) {
+  pageSize.value = ps;
+  page.value = 1;
+  loadData();
+}
 
-const columns: DataTableColumns<AdminRecord> = [
-  { key: 'id', title: 'ID', align: 'center', width: 60 },
+const columns: DataTableColumns<UserDTO> = [
   { key: 'userName', title: '用户名', align: 'center', minWidth: 120 },
   { key: 'nickName', title: '昵称', align: 'center', minWidth: 100 },
+  { key: 'mobile', title: '手机号', align: 'center', minWidth: 120 },
+  { key: 'email', title: '邮箱', align: 'center', minWidth: 180, ellipsis: { tooltip: true } },
   {
-    key: 'role',
-    title: '角色',
+    key: 'permissionLevel',
+    title: '权限等级',
     align: 'center',
     width: 110,
-    render: row => <NTag type={roleTagMap[row.role]} size="small">{roleLabel[row.role]}</NTag>
+    render: row => {
+      const item = permissionLevelMap[row.permissionLevel];
+      return h(
+        NTag,
+        { type: item?.type || 'default', size: 'small', bordered: false },
+        { default: () => item?.label || `等级${row.permissionLevel}` }
+      );
+    }
   },
-  { key: 'phone', title: '手机号', align: 'center', minWidth: 120 },
-  { key: 'email', title: '邮箱', align: 'center', minWidth: 180 },
-  { key: 'lastLogin', title: '最后登录', align: 'center', minWidth: 160 },
   {
     key: 'status',
     title: '状态',
     align: 'center',
-    width: 80,
-    render: row => (
-      <NTag type={row.status === 'enabled' ? 'success' : 'error'} size="small">
-        {row.status === 'enabled' ? '正常' : '禁用'}
-      </NTag>
-    )
+    width: 90,
+    render: row => {
+      const item = statusMap[row.status];
+      return h(
+        NTag,
+        { type: item?.type || 'default', size: 'small', bordered: false },
+        { default: () => item?.label || '未知' }
+      );
+    }
   },
   {
-    key: 'operate',
-    title: '操作',
+    key: 'createdTime',
+    title: '注册时间',
     align: 'center',
-    width: 200,
-    render: row => (
-      <div class="flex-center gap-8px">
-        <NButton type="primary" text size="small">编辑</NButton>
-        <NButton type="warning" text size="small">重置密码</NButton>
-        <NButton type={row.status === 'enabled' ? 'error' : 'success'} text size="small">
-          {row.status === 'enabled' ? '禁用' : '启用'}
-        </NButton>
-      </div>
-    )
+    width: 170,
+    render: row => (row.createdTime ? new Date(row.createdTime).toLocaleString('zh-CN') : '-')
+  },
+  {
+    key: 'lastLoginTime',
+    title: '最后登录',
+    align: 'center',
+    width: 170,
+    render: row => (row.lastLoginTime ? new Date(row.lastLoginTime).toLocaleString('zh-CN') : '-')
   }
 ];
+
+onMounted(() => {
+  loadData();
+});
 </script>
 
 <template>
   <div class="h-full overflow-auto">
     <NSpace vertical :size="16">
-      <NCard title="管理员列表" :bordered="false" size="small">
-        <template #header-extra>
-          <NButton type="primary">
-            <template #icon>
-              <icon-ic-round-plus />
-            </template>
-            新增管理员
-          </NButton>
-        </template>
+      <!-- 搜索区 -->
+      <NCard :bordered="false" class="card-wrapper">
+        <NForm label-placement="left" :show-feedback="false" inline>
+          <NFormItem label="用户名">
+            <NInput
+              v-model:value="searchForm.userName"
+              placeholder="输入用户名"
+              clearable
+              style="width: 180px"
+            />
+          </NFormItem>
+          <NFormItem>
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">
+                <template #icon><SvgIcon icon="mdi:magnify" /></template>
+                搜索
+              </NButton>
+              <NButton @click="handleReset">
+                <template #icon><SvgIcon icon="mdi:refresh" /></template>
+                重置
+              </NButton>
+            </NSpace>
+          </NFormItem>
+        </NForm>
       </NCard>
 
-      <NCard :bordered="false" size="small">
+      <!-- 管理员列表表格 -->
+      <NCard :bordered="false" class="card-wrapper">
         <NDataTable
           :columns="columns"
-          :data="tableData"
-          :pagination="pagination"
-          :bordered="false"
+          :data="adminList"
+          :loading="loading"
           size="small"
-          :scroll-x="1300"
+          :row-key="row => row.userGuid"
+          :scroll-x="1200"
+          remote
+          :pagination="{
+            page: page,
+            pageSize: pageSize,
+            itemCount: totalCount,
+            showSizePicker: true,
+            pageSizes: [20, 50, 100],
+            onChange: handlePageChange,
+            onUpdatePageSize: handlePageSizeChange
+          }"
         />
       </NCard>
     </NSpace>

@@ -1,141 +1,278 @@
-<script setup lang="tsx">
-import { ref } from 'vue';
+<script setup lang="ts">
+import { h, onMounted, ref } from 'vue';
+import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import {
+  fetchSystemAlertSearch,
+  fetchResolveAlert,
+  fetchDeleteAlert,
+  type SystemAlertDTO
+} from '@/service/api/business';
 
 defineOptions({
-  name: 'system_alert'
+  name: 'SystemAlert'
 });
 
-interface AlertRule {
-  id: number;
-  name: string;
-  condition: string;
-  notifyMethod: 'email' | 'dingtalk' | 'wechat';
-  enabled: boolean;
+// 加载状态
+const loading = ref(false);
+const alertList = ref<SystemAlertDTO[]>([]);
+const page = ref(1);
+const pageSize = ref(20);
+const totalCount = ref(0);
+
+// 搜索条件（isResolved 用数字 1/0，调用 API 时转为布尔）
+const searchForm = ref({
+  alertLevel: null as number | null,
+  alertType: '',
+  isResolved: null as number | null
+});
+
+// 告警级别映射：1=info, 2=warning, 3=error, 4=critical
+const alertLevelMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
+  1: { label: '提示', type: 'info' },
+  2: { label: '警告', type: 'warning' },
+  3: { label: '错误', type: 'error' },
+  4: { label: '严重', type: 'error' }
+};
+
+// 加载数据
+async function loadData() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchSystemAlertSearch({
+      page: page.value,
+      pageSize: pageSize.value,
+      alertLevel: searchForm.value.alertLevel ?? undefined,
+      alertType: searchForm.value.alertType || undefined,
+      isResolved: searchForm.value.isResolved === null ? undefined : searchForm.value.isResolved === 1
+    });
+    if (!error && data) {
+      alertList.value = data.items || [];
+      totalCount.value = data.totalCount || 0;
+    } else {
+      alertList.value = [];
+      totalCount.value = 0;
+    }
+  } finally {
+    loading.value = false;
+  }
 }
 
-const notifyMethodTagMap: Record<string, NaiveUI.ThemeColor> = {
-  email: 'primary',
-  dingtalk: 'success',
-  wechat: 'info'
-};
+function handleSearch() {
+  page.value = 1;
+  loadData();
+}
 
-const notifyMethodLabel: Record<string, string> = {
-  email: '邮件',
-  dingtalk: '钉钉',
-  wechat: '企业微信'
-};
+function handleReset() {
+  searchForm.value = { alertLevel: null, alertType: '', isResolved: null };
+  page.value = 1;
+  loadData();
+}
 
-const rules = ref<AlertRule[]>([
-  { id: 1, name: '开奖延迟超时', condition: '开奖数据超过预期时间30分钟未更新', notifyMethod: 'email', enabled: true },
-  { id: 2, name: '数据拉取失败', condition: '赛事数据连续拉取失败3次', notifyMethod: 'dingtalk', enabled: true },
-  { id: 3, name: '用户异常行为', condition: '同一用户1小时内注册超过5个账号', notifyMethod: 'wechat', enabled: true },
-  { id: 4, name: '服务器负载过高', condition: 'CPU使用率连续5分钟超过80%', notifyMethod: 'email', enabled: false }
-]);
+function handlePageChange(p: number) {
+  page.value = p;
+  loadData();
+}
 
-const ruleColumns: DataTableColumns<AlertRule> = [
-  { key: 'name', title: '规则名称', align: 'center', minWidth: 140 },
-  { key: 'condition', title: '条件描述', align: 'center', minWidth: 240, ellipsis: { tooltip: true } },
+function handlePageSizeChange(ps: number) {
+  pageSize.value = ps;
+  page.value = 1;
+  loadData();
+}
+
+// ===== 解决告警 =====
+async function handleResolve(row: SystemAlertDTO) {
+  const { data, error } = await fetchResolveAlert(row.alertId, {});
+  if (!error && data) {
+    window.$message?.success('告警已标记为解决');
+    loadData();
+  }
+}
+
+// ===== 删除告警 =====
+async function handleDelete(row: SystemAlertDTO) {
+  const { data, error } = await fetchDeleteAlert(row.alertId);
+  if (!error && data) {
+    window.$message?.success('告警已删除');
+    loadData();
+  }
+}
+
+// 列定义
+const columns: DataTableColumns<SystemAlertDTO> = [
   {
-    key: 'notifyMethod',
-    title: '通知方式',
+    key: 'alertLevel',
+    title: '告警级别',
     align: 'center',
     width: 100,
-    render: row => <NTag type={notifyMethodTagMap[row.notifyMethod]} size="small">{notifyMethodLabel[row.notifyMethod]}</NTag>
+    render: row => {
+      const item = alertLevelMap[row.alertLevel] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
+      return h(NTag, { type: item.type, size: 'small', bordered: false }, { default: () => item.label });
+    }
+  },
+  { key: 'alertType', title: '告警类型', align: 'center', width: 120 },
+  {
+    key: 'title',
+    title: '标题',
+    align: 'center',
+    minWidth: 160,
+    ellipsis: { tooltip: true }
   },
   {
-    key: 'enabled',
-    title: '状态',
+    key: 'message',
+    title: '内容',
     align: 'center',
-    width: 90,
-    render: row => (
-      <NTag type={row.enabled ? 'success' : 'default'} size="small">
-        {row.enabled ? '启用' : '禁用'}
-      </NTag>
-    )
+    minWidth: 200,
+    ellipsis: { tooltip: true },
+    render: row => row.message || '-'
+  },
+  {
+    key: 'source',
+    title: '来源',
+    align: 'center',
+    width: 120,
+    render: row => row.source || '-'
+  },
+  {
+    key: 'isResolved',
+    title: '处理状态',
+    align: 'center',
+    width: 100,
+    render: row =>
+      h(
+        NTag,
+        { type: row.isResolved ? 'success' : 'error', size: 'small', bordered: false },
+        { default: () => (row.isResolved ? '已解决' : '待处理') }
+      )
+  },
+  {
+    key: 'createTime',
+    title: '创建时间',
+    align: 'center',
+    width: 170,
+    render: row => (row.createTime ? new Date(row.createTime).toLocaleString('zh-CN') : '-')
+  },
+  {
+    key: 'resolvedTime',
+    title: '解决时间',
+    align: 'center',
+    width: 170,
+    render: row => (row.resolvedTime ? new Date(row.resolvedTime).toLocaleString('zh-CN') : '-')
   },
   {
     key: 'operate',
     title: '操作',
     align: 'center',
-    width: 120,
-    render: row => (
-      <div class="flex-center gap-8px">
-        <NButton type="primary" text size="small">编辑</NButton>
-        <NSwitch value={row.enabled} size="small" onUpdateValue={(v: boolean) => { row.enabled = v; }} />
-      </div>
-    )
+    width: 150,
+    fixed: 'right',
+    render: row =>
+      h(NSpace, { justify: 'center', size: 'small' }, {
+        default: () => [
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              ghost: true,
+              disabled: row.isResolved,
+              onClick: () => handleResolve(row)
+            },
+            { default: () => '解决' }
+          ),
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => handleDelete(row) },
+            {
+              trigger: () =>
+                h(NButton, { size: 'small', type: 'error', ghost: true }, { default: () => '删除' }),
+              default: () => `确认删除告警 ${row.title}？`
+            }
+          )
+        ]
+      })
   }
 ];
 
-const channels = ref({
-  email: {
-    enabled: true,
-    smtp: 'smtp.qq.com',
-    port: 465,
-    username: 'alert@zxzs.com',
-    password: '******'
-  },
-  dingtalk: {
-    enabled: true,
-    webhook: 'https://oapi.dingtalk.com/robot/send?access_token=xxxxxx',
-    secret: 'SEC******'
-  },
-  wechat: {
-    enabled: false,
-    webhook: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxxxx'
-  }
+onMounted(() => {
+  loadData();
 });
 </script>
 
 <template>
   <div class="h-full overflow-auto">
     <NSpace vertical :size="16">
-      <NCard title="告警规则" :bordered="false" size="small">
-        <template #header-extra>
-          <NButton type="primary" size="small">
-            <template #icon>
-              <icon-ic-round-plus />
-            </template>
-            新增规则
-          </NButton>
-        </template>
-        <NDataTable :columns="ruleColumns" :data="rules" :bordered="false" size="small" :scroll-x="800" />
+      <!-- 搜索区 -->
+      <NCard :bordered="false" class="card-wrapper">
+        <NForm label-placement="left" :show-feedback="false" inline>
+          <NFormItem label="告警级别">
+            <NSelect
+              v-model:value="searchForm.alertLevel"
+              placeholder="全部"
+              clearable
+              :options="[
+                { label: '提示', value: 1 },
+                { label: '警告', value: 2 },
+                { label: '错误', value: 3 },
+                { label: '严重', value: 4 }
+              ]"
+              style="width: 140px"
+            />
+          </NFormItem>
+          <NFormItem label="告警类型">
+            <NInput
+              v-model:value="searchForm.alertType"
+              placeholder="输入告警类型"
+              clearable
+              style="width: 180px"
+            />
+          </NFormItem>
+          <NFormItem label="处理状态">
+            <NSelect
+              v-model:value="searchForm.isResolved"
+              placeholder="全部"
+              clearable
+              :options="[
+                { label: '待解决', value: 1 },
+                { label: '已解决', value: 0 }
+              ]"
+              style="width: 140px"
+            />
+          </NFormItem>
+          <NFormItem>
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">
+                <template #icon><SvgIcon icon="mdi:magnify" /></template>
+                搜索
+              </NButton>
+              <NButton @click="handleReset">
+                <template #icon><SvgIcon icon="mdi:refresh" /></template>
+                重置
+              </NButton>
+            </NSpace>
+          </NFormItem>
+        </NForm>
       </NCard>
 
-      <NCard title="通知渠道" :bordered="false" size="small">
-        <NSpace vertical :size="16">
-          <NCard title="邮件配置" size="small" :bordered="true">
-            <template #header-extra>
-              <NSwitch v-model:value="channels.email.enabled" />
-            </template>
-            <NDescriptions label-placement="left" :column="2" size="small">
-              <NDescriptionsItem label="SMTP服务器">{{ channels.email.smtp }}</NDescriptionsItem>
-              <NDescriptionsItem label="端口">{{ channels.email.port }}</NDescriptionsItem>
-              <NDescriptionsItem label="用户名">{{ channels.email.username }}</NDescriptionsItem>
-              <NDescriptionsItem label="密码">{{ channels.email.password }}</NDescriptionsItem>
-            </NDescriptions>
-          </NCard>
-
-          <NCard title="钉钉Webhook" size="small" :bordered="true">
-            <template #header-extra>
-              <NSwitch v-model:value="channels.dingtalk.enabled" />
-            </template>
-            <NDescriptions label-placement="left" :column="1" size="small">
-              <NDescriptionsItem label="Webhook地址">{{ channels.dingtalk.webhook }}</NDescriptionsItem>
-              <NDescriptionsItem label="加签密钥">{{ channels.dingtalk.secret }}</NDescriptionsItem>
-            </NDescriptions>
-          </NCard>
-
-          <NCard title="企业微信Webhook" size="small" :bordered="true">
-            <template #header-extra>
-              <NSwitch v-model:value="channels.wechat.enabled" />
-            </template>
-            <NDescriptions label-placement="left" :column="1" size="small">
-              <NDescriptionsItem label="Webhook地址">{{ channels.wechat.webhook }}</NDescriptionsItem>
-            </NDescriptions>
-          </NCard>
-        </NSpace>
+      <!-- 告警表格 -->
+      <NCard title="系统告警" :bordered="false" class="card-wrapper">
+        <NDataTable
+          :columns="columns"
+          :data="alertList"
+          :loading="loading"
+          size="small"
+          :row-key="row => row.alertId"
+          :scroll-x="1200"
+          remote
+          :pagination="{
+            page: page,
+            pageSize: pageSize,
+            itemCount: totalCount,
+            showSizePicker: true,
+            pageSizes: [20, 50, 100],
+            onChange: handlePageChange,
+            onUpdatePageSize: handlePageSizeChange
+          }"
+        />
       </NCard>
     </NSpace>
   </div>

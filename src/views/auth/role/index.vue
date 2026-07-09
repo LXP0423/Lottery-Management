@@ -1,72 +1,87 @@
-<script setup lang="tsx">
-import { ref } from 'vue';
+<script setup lang="ts">
+import { h } from 'vue';
+import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 
 defineOptions({
-  name: 'auth_role'
+  name: 'AuthRole'
 });
 
-interface RoleRecord {
-  id: number;
+/** 权限等级记录 */
+interface PermissionLevelRecord {
+  level: number;
   name: string;
-  code: string;
-  description: string;
-  userCount: number;
-  createTime: string;
+  capabilities: string;
+  tagType: NaiveUI.ThemeColor;
 }
 
-const tableData = ref<RoleRecord[]>([
-  { id: 1, name: '超级管理员', code: 'R_SUPER', description: '拥有系统全部权限', userCount: 1, createTime: '2026-01-01 00:00:00' },
-  { id: 2, name: '管理员', code: 'R_ADMIN', description: '拥有大部分管理权限，不可管理系统设置', userCount: 2, createTime: '2026-01-01 00:00:00' },
-  { id: 3, name: '运营', code: 'R_OPERATOR', description: '可管理内容、消息、活动等运营相关', userCount: 3, createTime: '2026-01-01 00:00:00' }
-]);
-
-const pagination = ref({
-  page: 1,
-  pageSize: 10,
-  itemCount: tableData.value.length,
-  showSizePicker: true,
-  pageSizes: [10, 20, 50],
-  prefix: ({ itemCount }: { itemCount?: number }) => `共 ${itemCount} 条`
-});
-
-const columns: DataTableColumns<RoleRecord> = [
-  { key: 'id', title: '角色ID', align: 'center', width: 80 },
-  { key: 'name', title: '角色名称', align: 'center', minWidth: 120 },
+// 静态权限等级数据（无 API 调用）
+const permissionLevels: PermissionLevelRecord[] = [
   {
-    key: 'code',
-    title: '角色标识',
-    align: 'center',
-    minWidth: 120,
-    render: row => <NTag size="small">{row.code}</NTag>
+    level: 1,
+    name: '普通用户',
+    capabilities: '基础选号、缩水、查看公开方案',
+    tagType: 'default'
   },
-  { key: 'description', title: '描述', align: 'center', minWidth: 240, ellipsis: { tooltip: true } },
   {
-    key: 'userCount',
-    title: '用户数',
-    align: 'center',
-    width: 90,
-    render: row => `${row.userCount} 人`
+    level: 2,
+    name: 'VIP',
+    capabilities: '高级缩水、跟单、历史记录',
+    tagType: 'info'
   },
-  { key: 'createTime', title: '创建时间', align: 'center', minWidth: 160 },
   {
-    key: 'operate',
-    title: '操作',
+    level: 3,
+    name: '店长',
+    capabilities: '门店管理、佣金提成',
+    tagType: 'success'
+  },
+  {
+    level: 4,
+    name: '代理',
+    capabilities: '下级管理、推广统计',
+    tagType: 'warning'
+  },
+  {
+    level: 5,
+    name: '管理员',
+    capabilities: '后台管理、用户管理、方案审核',
+    tagType: 'error'
+  },
+  {
+    level: 6,
+    name: '超级管理员',
+    capabilities: '全部权限、系统设置、管理员管理',
+    tagType: 'error'
+  }
+];
+
+const columns: DataTableColumns<PermissionLevelRecord> = [
+  {
+    key: 'level',
+    title: '权限等级',
+    align: 'center',
+    width: 100,
+    render: row => `Lv.${row.level}`
+  },
+  {
+    key: 'name',
+    title: '角色名称',
     align: 'center',
     width: 140,
-    render: row => (
-      <div class="flex-center gap-8px">
-        <NButton type="primary" text size="small">编辑权限</NButton>
-        {row.code !== 'R_SUPER' ? (
-          <NPopconfirm>
-            {{
-              default: () => '确认删除该角色？',
-              trigger: () => <NButton type="error" text size="small">删除</NButton>
-            }}
-          </NPopconfirm>
-        ) : null}
-      </div>
-    )
+    render: row => {
+      return h(
+        NTag,
+        { type: row.tagType, size: 'small', bordered: false },
+        { default: () => row.name }
+      );
+    }
+  },
+  {
+    key: 'capabilities',
+    title: '权限说明',
+    align: 'left',
+    minWidth: 300,
+    ellipsis: { tooltip: true }
   }
 ];
 </script>
@@ -74,25 +89,25 @@ const columns: DataTableColumns<RoleRecord> = [
 <template>
   <div class="h-full overflow-auto">
     <NSpace vertical :size="16">
-      <NCard title="角色管理" :bordered="false" size="small">
-        <template #header-extra>
-          <NButton type="primary">
-            <template #icon>
-              <icon-ic-round-plus />
-            </template>
-            新增角色
-          </NButton>
-        </template>
+      <!-- 说明卡片 -->
+      <NCard :bordered="false" class="card-wrapper">
+        <NDescriptions :column="1" label-placement="left" bordered>
+          <NDescriptionsItem label="系统说明">
+            本系统采用基于权限等级的访问控制（共 6 级），非完整 RBAC 角色/资源模型。用户权限等级通过
+            <NText strong>permissionLevel</NText> 字段标识，数值越大权限越高。下表展示各等级名称及对应能力。
+          </NDescriptionsItem>
+        </NDescriptions>
       </NCard>
 
-      <NCard :bordered="false" size="small">
+      <!-- 权限等级列表 -->
+      <NCard :bordered="false" class="card-wrapper">
         <NDataTable
           :columns="columns"
-          :data="tableData"
-          :pagination="pagination"
-          :bordered="false"
+          :data="permissionLevels"
           size="small"
-          :scroll-x="1000"
+          :row-key="row => row.level"
+          :scroll-x="600"
+          :pagination="false"
         />
       </NCard>
     </NSpace>

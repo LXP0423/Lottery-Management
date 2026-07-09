@@ -33,7 +33,7 @@ const statCards: StatCard[] = [
   { title: '累计充值', value: 385600, icon: 'mdi:wallet', color: '#52c41a', suffix: ' 币', trend: '8.7%', trendType: 'up' },
   { title: '平台净收入', value: 152700, icon: 'mdi:chart-arc', color: '#fa541c', suffix: ' 币', trend: '11.2%', trendType: 'up' },
   // 方案信息（含缩水）
-  { title: '总方案数', value: 3456, icon: 'mdi:file-document-multiple', color: '#646cff', trend: '15.7%', trendType: 'up' },
+  { title: '总方案数', value: 3456, icon: 'mdi:file-document-multiple', color: '#E23636', trend: '15.7%', trendType: 'up' },
   { title: '缩水方案数', value: 1287, icon: 'mdi:filter-variant', color: '#00bcd4', trend: '18.3%', trendType: 'up' },
   { title: '今日方案', value: 108, icon: 'mdi:file-plus', color: '#2f54eb', trend: '9.5%', trendType: 'up' },
   { title: '方案命中率', value: 32, icon: 'mdi:target', color: '#a0d911', suffix: '.5%', trend: '2.1%', trendType: 'up' }

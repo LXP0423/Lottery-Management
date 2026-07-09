@@ -1,198 +1,261 @@
-<script setup lang="tsx">
-import { ref } from 'vue';
+<script setup lang="ts">
+import { h, onMounted, ref } from 'vue';
+import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { fetchMessageSearch, fetchSendSystemNotification, type MessageDTO } from '@/service/api/business';
 
 defineOptions({
   name: 'MessageInbox'
 });
 
-interface MessageRecord {
-  id: number;
-  title: string;
-  summary: string;
-  receiver: string;
-  type: 'system' | 'activity' | 'notice';
-  readCount: number;
-  totalCount: number;
-  sendTime: string;
-  status: 'sent' | 'draft';
+// 加载状态
+const loading = ref(false);
+const messageList = ref<MessageDTO[]>([]);
+const page = ref(1);
+const pageSize = ref(20);
+const totalCount = ref(0);
+
+// 搜索条件
+const searchForm = ref({
+  title: '',
+  messageType: null as number | null,
+  sendStatus: null as number | null
+});
+
+// 消息类型映射
+const messageTypeMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
+  1: { label: '系统', type: 'info' },
+  2: { label: '业务', type: 'success' },
+  3: { label: '通知', type: 'warning' }
+};
+
+// 发送状态映射
+const sendStatusMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
+  0: { label: '待发送', type: 'default' },
+  1: { label: '发送中', type: 'info' },
+  2: { label: '已发送', type: 'success' },
+  3: { label: '部分失败', type: 'warning' },
+  4: { label: '发送失败', type: 'error' }
+};
+
+// 加载数据
+async function loadData() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchMessageSearch({
+      page: page.value,
+      pageSize: pageSize.value,
+      title: searchForm.value.title || undefined,
+      messageType: searchForm.value.messageType ?? undefined,
+      sendStatus: searchForm.value.sendStatus ?? undefined
+    });
+    if (!error && data) {
+      messageList.value = data.items || [];
+      totalCount.value = data.totalCount || 0;
+    }
+  } finally {
+    loading.value = false;
+  }
 }
 
-const typeTagMap: Record<string, NaiveUI.ThemeColor> = {
-  system: 'error',
-  activity: 'success',
-  notice: 'info'
-};
+function handleSearch() {
+  page.value = 1;
+  loadData();
+}
 
-const typeLabel: Record<string, string> = {
-  system: '系统',
-  activity: '活动',
-  notice: '通知'
-};
+function handleReset() {
+  searchForm.value = { title: '', messageType: null, sendStatus: null };
+  page.value = 1;
+  loadData();
+}
 
+function handlePageChange(p: number) {
+  page.value = p;
+  loadData();
+}
+
+function handlePageSizeChange(ps: number) {
+  pageSize.value = ps;
+  page.value = 1;
+  loadData();
+}
+
+// ===== 发送通知弹窗 =====
 const sendVisible = ref(false);
+const sendLoading = ref(false);
 const sendForm = ref({
   title: '',
-  receiver: 'all',
-  type: 'system',
   content: ''
 });
 
-function generateMockData(): MessageRecord[] {
-  const data: Array<Partial<MessageRecord> & { type: MessageRecord['type'] }> = [
-    { id: 1, title: '系统升级公告', summary: '平台将于2026年6月20日凌晨进行系统升级...', receiver: '全部用户', type: 'system', readCount: 856, totalCount: 1000, sendTime: '2026-06-15 10:00:00', status: 'sent' },
-    { id: 2, title: '端午活动开启', summary: '端午充值返利活动正式开启，最高返利30%...', receiver: '全部用户', type: 'activity', readCount: 723, totalCount: 1000, sendTime: '2026-06-14 09:30:00', status: 'sent' },
-    { id: 3, title: '双色球开奖通知', summary: '本期双色球开奖号码已公布，请查看走势图...', receiver: '指定用户', type: 'notice', readCount: 412, totalCount: 500, sendTime: '2026-06-13 21:30:00', status: 'sent' },
-    { id: 4, title: '新版本发布通知', summary: 'Android客户端v2.1.0已发布，新增缩水功能...', receiver: '全部用户', type: 'system', readCount: 658, totalCount: 1000, sendTime: '2026-06-12 14:00:00', status: 'sent' },
-    { id: 5, title: '会员专享活动', summary: '会员用户专享方案限时折扣，低至5折...', receiver: '会员用户', type: 'activity', readCount: 234, totalCount: 380, sendTime: '2026-06-11 16:00:00', status: 'sent' },
-    { id: 6, title: '客服通知', summary: '感谢您的反馈，问题已处理完成...', receiver: '指定用户', type: 'notice', readCount: 1, totalCount: 1, sendTime: '2026-06-10 11:20:00', status: 'sent' },
-    { id: 7, title: '安全提醒', summary: '检测到您的账户异地登录，请确认是否本人操作...', receiver: '指定用户', type: 'system', readCount: 45, totalCount: 80, sendTime: '2026-06-09 18:00:00', status: 'sent' },
-    { id: 8, title: '签到活动上线', summary: '每日签到送智币，连续签到享双倍奖励...', receiver: '全部用户', type: 'activity', readCount: 678, totalCount: 1000, sendTime: '2026-06-08 08:00:00', status: 'sent' },
-    { id: 9, title: '版本回滚通知', summary: '因发现兼容性问题，已回滚至v2.0.9...', receiver: '全部用户', type: 'system', readCount: 512, totalCount: 1000, sendTime: '2026-06-07 15:30:00', status: 'sent' },
-    { id: 10, title: '大乐透开奖提醒', summary: '本期大乐透即将开奖，请及时查看方案...', receiver: '指定用户', type: 'notice', readCount: 89, totalCount: 200, sendTime: '2026-06-06 20:00:00', status: 'sent' },
-    { id: 11, title: '端午活动结束通知', summary: '端午充值返利活动已圆满结束...', receiver: '全部用户', type: 'activity', readCount: 0, totalCount: 1000, sendTime: '', status: 'draft' },
-    { id: 12, title: '账户安全提示', summary: '建议您定期修改密码以保障账户安全...', receiver: '全部用户', type: 'system', readCount: 345, totalCount: 1000, sendTime: '2026-06-04 10:00:00', status: 'sent' }
-  ];
-  return data as MessageRecord[];
-}
-
-const tableData = ref<MessageRecord[]>(generateMockData());
-
-const pagination = ref({
-  page: 1,
-  pageSize: 10,
-  itemCount: tableData.value.length,
-  showSizePicker: true,
-  pageSizes: [10, 20, 50],
-  prefix: ({ itemCount }: { itemCount?: number }) => `共 ${itemCount} 条`
-});
-
-const columns: DataTableColumns<MessageRecord> = [
-  { key: 'id', title: '消息ID', align: 'center', width: 80 },
-  { key: 'title', title: '标题', align: 'center', minWidth: 160 },
-  { key: 'summary', title: '内容摘要', align: 'center', minWidth: 220, ellipsis: { tooltip: true } },
-  { key: 'receiver', title: '接收人', align: 'center', minWidth: 100 },
-  {
-    key: 'type',
-    title: '类型',
-    align: 'center',
-    width: 90,
-    render: row => <NTag type={typeTagMap[row.type]} size="small">{typeLabel[row.type]}</NTag>
-  },
-  {
-    key: 'readCount',
-    title: '已读数',
-    align: 'center',
-    width: 110,
-    render: row => `${row.readCount}/${row.totalCount}`
-  },
-  {
-    key: 'status',
-    title: '状态',
-    align: 'center',
-    width: 90,
-    render: row => (
-      <NTag type={row.status === 'sent' ? 'success' : 'default'} size="small">
-        {row.status === 'sent' ? '已发送' : '草稿'}
-      </NTag>
-    )
-  },
-  { key: 'sendTime', title: '发送时间', align: 'center', minWidth: 160 },
-  {
-    key: 'operate',
-    title: '操作',
-    align: 'center',
-    width: 150,
-    render: () => (
-      <div class="flex-center gap-8px">
-        <NButton type="primary" text size="small">查看</NButton>
-        <NButton type="warning" text size="small">撤回</NButton>
-        <NPopconfirm>
-          {{
-            default: () => '确认删除该消息？',
-            trigger: () => <NButton type="error" text size="small">删除</NButton>
-          }}
-        </NPopconfirm>
-      </div>
-    )
-  }
-];
-
-function openSend() {
-  sendForm.value = { title: '', receiver: 'all', type: 'system', content: '' };
+function openSendModal() {
+  sendForm.value = { title: '', content: '' };
   sendVisible.value = true;
 }
 
-function handleSend() {
-  sendVisible.value = false;
+async function confirmSend() {
+  if (!sendForm.value.title) {
+    window.$message?.warning('请输入通知标题');
+    return;
+  }
+  if (!sendForm.value.content) {
+    window.$message?.warning('请输入通知内容');
+    return;
+  }
+  sendLoading.value = true;
+  try {
+    const { data, error } = await fetchSendSystemNotification({
+      title: sendForm.value.title,
+      content: sendForm.value.content
+    });
+    if (!error && data) {
+      window.$message?.success('系统通知发送成功');
+      sendVisible.value = false;
+      loadData();
+    }
+  } finally {
+    sendLoading.value = false;
+  }
 }
+
+const columns: DataTableColumns<MessageDTO> = [
+  { key: 'messageNo', title: '消息编号', align: 'center', width: 130 },
+  { key: 'title', title: '标题', align: 'center', minWidth: 200, ellipsis: { tooltip: true } },
+  {
+    key: 'messageType',
+    title: '消息类型',
+    align: 'center',
+    width: 100,
+    render: row => {
+      const t = messageTypeMap[row.messageType] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
+      return h(NTag, { type: t.type, size: 'small', bordered: false }, { default: () => t.label });
+    }
+  },
+  { key: 'senderName', title: '发送人', align: 'center', width: 120 },
+  {
+    key: 'sendStatus',
+    title: '发送状态',
+    align: 'center',
+    width: 100,
+    render: row => {
+      const s = sendStatusMap[row.sendStatus] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
+      return h(NTag, { type: s.type, size: 'small', bordered: false }, { default: () => s.label });
+    }
+  },
+  { key: 'receiverCount', title: '接收人数', align: 'center', width: 100 },
+  { key: 'readCount', title: '已读人数', align: 'center', width: 100 },
+  {
+    key: 'createTime',
+    title: '创建时间',
+    align: 'center',
+    width: 170,
+    render: row => (row.createTime ? new Date(row.createTime).toLocaleString('zh-CN') : '-')
+  }
+];
+
+onMounted(() => {
+  loadData();
+});
 </script>
 
 <template>
   <div class="h-full overflow-auto">
     <NSpace vertical :size="16">
-      <NCard title="站内信" :bordered="false" size="small">
-        <template #header-extra>
-          <NButton type="primary" @click="openSend">
-            <template #icon>
-              <icon-ic-round-plus />
-            </template>
-            发送消息
-          </NButton>
-        </template>
+      <!-- 搜索区 -->
+      <NCard :bordered="false" class="card-wrapper">
+        <NForm label-placement="left" :show-feedback="false" inline>
+          <NFormItem label="标题">
+            <NInput v-model:value="searchForm.title" placeholder="输入消息标题" clearable style="width: 200px" />
+          </NFormItem>
+          <NFormItem label="消息类型">
+            <NSelect
+              v-model:value="searchForm.messageType"
+              placeholder="全部"
+              clearable
+              :options="[
+                { label: '系统', value: 1 },
+                { label: '业务', value: 2 },
+                { label: '通知', value: 3 }
+              ]"
+              style="width: 140px"
+            />
+          </NFormItem>
+          <NFormItem label="发送状态">
+            <NSelect
+              v-model:value="searchForm.sendStatus"
+              placeholder="全部"
+              clearable
+              :options="[
+                { label: '待发送', value: 0 },
+                { label: '发送中', value: 1 },
+                { label: '已发送', value: 2 },
+                { label: '部分失败', value: 3 },
+                { label: '发送失败', value: 4 }
+              ]"
+              style="width: 140px"
+            />
+          </NFormItem>
+          <NFormItem>
+            <NSpace>
+              <NButton type="primary" @click="handleSearch">
+                <template #icon><SvgIcon icon="mdi:magnify" /></template>
+                搜索
+              </NButton>
+              <NButton @click="handleReset">
+                <template #icon><SvgIcon icon="mdi:refresh" /></template>
+                重置
+              </NButton>
+            </NSpace>
+          </NFormItem>
+        </NForm>
       </NCard>
 
-      <NCard :bordered="false" size="small">
+      <!-- 表格 -->
+      <NCard :bordered="false" class="card-wrapper">
+        <template #header-extra>
+          <NButton type="primary" @click="openSendModal">
+            <template #icon><SvgIcon icon="mdi:bell-plus" /></template>
+            发送通知
+          </NButton>
+        </template>
         <NDataTable
           :columns="columns"
-          :data="tableData"
-          :pagination="pagination"
-          :bordered="false"
+          :data="messageList"
+          :loading="loading"
           size="small"
+          :row-key="row => row.messageId"
           :scroll-x="1200"
+          remote
+          :pagination="{
+            page: page,
+            pageSize: pageSize,
+            itemCount: totalCount,
+            showSizePicker: true,
+            pageSizes: [20, 50, 100],
+            onChange: handlePageChange,
+            onUpdatePageSize: handlePageSizeChange
+          }"
         />
       </NCard>
     </NSpace>
 
-    <NModal
-      v-model:show="sendVisible"
-      preset="card"
-      title="发送消息"
-      style="width: 560px"
-      :bordered="false"
-    >
-      <NForm label-placement="left" :label-width="80">
-        <NFormItem label="标题">
-          <NInput v-model:value="sendForm.title" placeholder="请输入消息标题" />
+    <!-- 发送通知弹窗 -->
+    <NModal v-model:show="sendVisible" preset="card" title="发送系统通知" style="width: 560px" :bordered="false">
+      <NForm label-placement="top">
+        <NFormItem label="通知标题">
+          <NInput v-model:value="sendForm.title" placeholder="请输入通知标题" />
         </NFormItem>
-        <NFormItem label="接收人">
-          <NSelect
-            v-model:value="sendForm.receiver"
-            :options="[
-              { label: '全部用户', value: 'all' },
-              { label: '指定用户', value: 'custom' },
-              { label: '会员用户', value: 'member' }
-            ]"
-          />
-        </NFormItem>
-        <NFormItem label="类型">
-          <NSelect
-            v-model:value="sendForm.type"
-            :options="[
-              { label: '系统', value: 'system' },
-              { label: '活动', value: 'activity' },
-              { label: '通知', value: 'notice' }
-            ]"
-          />
-        </NFormItem>
-        <NFormItem label="内容">
-          <NInput v-model:value="sendForm.content" type="textarea" placeholder="请输入消息内容" :rows="4" />
+        <NFormItem label="通知内容">
+          <NInput v-model:value="sendForm.content" type="textarea" placeholder="请输入通知内容" :rows="6" />
         </NFormItem>
       </NForm>
       <template #footer>
         <NSpace justify="end">
           <NButton @click="sendVisible = false">取消</NButton>
-          <NButton type="primary" @click="handleSend">发送</NButton>
+          <NButton type="primary" :loading="sendLoading" @click="confirmSend">
+            <template #icon><SvgIcon icon="mdi:send" /></template>
+            发送
+          </NButton>
         </NSpace>
       </template>
     </NModal>

@@ -1,106 +1,204 @@
-<script setup lang="tsx">
-import { NTag } from 'naive-ui';
+<script setup lang="ts">
+import { h, onMounted, ref } from 'vue';
+import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { fetchFootballMatches, fetchBasketballMatches, type MatchItem } from '@/service/api/business';
 
-defineOptions({ name: 'MatchOdds' });
+defineOptions({
+  name: 'MatchOdds'
+});
 
-interface OddsRecord {
-  id: string;
-  match: string;
-  league: string;
-  initialWin: number;
-  initialDraw: number;
-  initialLose: number;
-  currentWin: number;
-  currentDraw: number;
-  currentLose: number;
-  changePercent: number;
-  updateTime: string;
+// 加载状态
+const loading = ref(false);
+const matchList = ref<MatchItem[]>([]);
+const matchCount = ref(0);
+
+// 当前选中的标签（足球/篮球）
+const activeTab = ref<'football' | 'basketball'>('football');
+
+// 默认今天
+const currentDate = ref<number>(Date.now());
+
+// 时间戳转 yyyy-MM-dd
+function formatDate(timestamp: number): string {
+  const d = new Date(timestamp);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
-const leagueTagType: Record<string, NaiveUI.ThemeColor> = {
-  英超: 'primary',
-  西甲: 'warning',
-  德甲: 'success',
-  意甲: 'info',
-  法甲: 'default',
-  欧冠: 'error',
-  NBA: 'primary',
-  CBA: 'warning'
+// 销售状态映射（1=在售）
+const sellStatusMap: Record<string, { label: string; type: NaiveUI.ThemeColor }> = {
+  '1': { label: '在售', type: 'success' },
+  '0': { label: '停售', type: 'default' }
 };
 
-const mockData: OddsRecord[] = [
-  { id: 'OD001', match: '曼城 vs 利物浦', league: '英超', initialWin: 1.8, initialDraw: 3.6, initialLose: 4.2, currentWin: 1.65, currentDraw: 3.8, currentLose: 4.8, changePercent: 8.33, updateTime: '2024-01-15 22:35:12' },
-  { id: 'OD002', match: '皇家马德里 vs 巴塞罗那', league: '西甲', initialWin: 2.1, initialDraw: 3.4, initialLose: 3.2, currentWin: 2.25, currentDraw: 3.2, currentLose: 3.1, changePercent: -7.14, updateTime: '2024-01-15 22:40:05' },
-  { id: 'OD003', match: '拜仁慕尼黑 vs 多特蒙德', league: '德甲', initialWin: 1.55, initialDraw: 4.0, initialLose: 5.5, currentWin: 1.5, currentDraw: 4.2, currentLose: 6.0, changePercent: 3.23, updateTime: '2024-01-15 22:28:33' },
-  { id: 'OD004', match: '巴黎圣日耳曼 vs 马赛', league: '法甲', initialWin: 1.45, initialDraw: 4.2, initialLose: 6.5, currentWin: 1.4, currentDraw: 4.5, currentLose: 7.0, changePercent: 3.45, updateTime: '2024-01-15 22:15:48' },
-  { id: 'OD005', match: '尤文图斯 vs 国际米兰', league: '意甲', initialWin: 2.5, initialDraw: 3.1, initialLose: 2.8, currentWin: 2.7, currentDraw: 3.0, currentLose: 2.6, changePercent: -8.0, updateTime: '2024-01-15 22:50:21' },
-  { id: 'OD006', match: '曼城 vs 皇家马德里', league: '欧冠', initialWin: 2.0, initialDraw: 3.5, initialLose: 3.5, currentWin: 1.9, currentDraw: 3.6, currentLose: 3.8, changePercent: 5.0, updateTime: '2024-01-15 23:05:10' },
-  { id: 'OD007', match: '阿森纳 vs 切尔西', league: '英超', initialWin: 2.05, initialDraw: 3.3, initialLose: 3.6, currentWin: 2.05, currentDraw: 3.3, currentLose: 3.6, changePercent: 0, updateTime: '2024-01-15 21:55:30' },
-  { id: 'OD008', match: 'AC米兰 vs 那不勒斯', league: '意甲', initialWin: 2.3, initialDraw: 3.3, initialLose: 3.0, currentWin: 2.15, currentDraw: 3.4, currentLose: 3.3, changePercent: 6.52, updateTime: '2024-01-15 22:10:15' },
-  { id: 'OD009', match: '洛杉矶湖人 vs 波士顿凯尔特人', league: 'NBA', initialWin: 1.75, initialDraw: 0, initialLose: 2.05, currentWin: 1.7, currentDraw: 0, currentLose: 2.15, changePercent: 2.86, updateTime: '2024-01-15 11:25:42' },
-  { id: 'OD010', match: '广东宏远 vs 辽宁本钢', league: 'CBA', initialWin: 1.9, initialDraw: 0, initialLose: 1.9, currentWin: 1.8, currentDraw: 0, currentLose: 2.0, changePercent: 5.26, updateTime: '2024-01-15 19:50:18' }
-];
+// 加载数据（根据标签调用不同接口）
+async function loadData() {
+  loading.value = true;
+  try {
+    const dateStr = formatDate(currentDate.value);
+    const fetcher = activeTab.value === 'football' ? fetchFootballMatches : fetchBasketballMatches;
+    const { data, error } = await fetcher(dateStr);
+    if (!error && data) {
+      matchList.value = data.matches || [];
+      matchCount.value = data.matchCount || 0;
+    } else {
+      matchList.value = [];
+      matchCount.value = 0;
+    }
+  } finally {
+    loading.value = false;
+  }
+}
 
-const columns: DataTableColumns<OddsRecord> = [
-  { key: 'match', title: '赛事', align: 'center', minWidth: 200 },
+// 标签切换
+function handleTabChange(value: 'football' | 'basketball') {
+  activeTab.value = value;
+  loadData();
+}
+
+// 日期变更
+function handleDateChange(value: number | null) {
+  if (value !== null) {
+    currentDate.value = value;
+    loadData();
+  }
+}
+
+// 列定义（含 HAD、HHAD 赔率）
+const columns: DataTableColumns<MatchItem> = [
+  { key: 'matchNum', title: '赛事编号', align: 'center', width: 110 },
+  { key: 'leagueName', title: '联赛', align: 'center', width: 100 },
   {
-    key: 'league',
-    title: '联赛',
+    key: 'homeTeam',
+    title: '主队 vs 客队',
     align: 'center',
-    width: 90,
-    render: row => <NTag type={leagueTagType[row.league] ?? 'default'} size="small">{row.league}</NTag>
+    minWidth: 200,
+    render: row => `${row.homeTeam} vs ${row.awayTeam}`
   },
   {
-    key: 'initial',
-    title: '初始赔率',
+    key: 'matchTime',
+    title: '比赛时间',
     align: 'center',
-    width: 160,
-    render: row => (
-      <span>
-        {row.initialWin} / {row.initialDraw || '-'} / {row.initialLose}
-      </span>
-    )
+    width: 170,
+    render: row => (row.matchTime ? new Date(row.matchTime).toLocaleString('zh-CN') : '-')
   },
   {
-    key: 'current',
-    title: '当前赔率',
+    key: 'sellStatus',
+    title: '销售状态',
     align: 'center',
-    width: 160,
-    render: row => (
-      <span>
-        {row.currentWin} / {row.currentDraw || '-'} / {row.currentLose}
-      </span>
-    )
-  },
-  {
-    key: 'changePercent',
-    title: '变化幅度',
-    align: 'center',
-    width: 120,
+    width: 100,
     render: row => {
-      const change = row.changePercent;
-      if (change === 0) {
-        return <span style={{ color: '#909399' }}>0.00%</span>;
-      }
-      const color = change > 0 ? '#e23636' : '#18a058';
-      const arrow = change > 0 ? '↑' : '↓';
-      return <span style={{ color, fontWeight: 600 }}>{arrow} {Math.abs(change).toFixed(2)}%</span>;
+      if (!row.sellStatus) return '-';
+      const item = sellStatusMap[row.sellStatus] || { label: row.sellStatus, type: 'default' as NaiveUI.ThemeColor };
+      return h(NTag, { type: item.type, size: 'small', bordered: false }, { default: () => item.label });
     }
   },
-  { key: 'updateTime', title: '最后更新时间', align: 'center', width: 180 }
+  {
+    key: 'had.h',
+    title: 'HAD 胜',
+    align: 'center',
+    width: 90,
+    render: row => row.odds?.HAD?.h ?? '-'
+  },
+  {
+    key: 'had.d',
+    title: 'HAD 平',
+    align: 'center',
+    width: 90,
+    render: row => row.odds?.HAD?.d ?? '-'
+  },
+  {
+    key: 'had.a',
+    title: 'HAD 负',
+    align: 'center',
+    width: 90,
+    render: row => row.odds?.HAD?.a ?? '-'
+  },
+  {
+    key: 'hhad.h',
+    title: 'HHAD 胜',
+    align: 'center',
+    width: 100,
+    render: row => row.odds?.HHAD?.h ?? '-'
+  },
+  {
+    key: 'hhad.d',
+    title: 'HHAD 平',
+    align: 'center',
+    width: 100,
+    render: row => row.odds?.HHAD?.d ?? '-'
+  },
+  {
+    key: 'hhad.a',
+    title: 'HHAD 负',
+    align: 'center',
+    width: 100,
+    render: row => row.odds?.HHAD?.a ?? '-'
+  }
 ];
+
+onMounted(() => {
+  loadData();
+});
 </script>
 
 <template>
   <div class="h-full overflow-auto">
     <NSpace vertical :size="16">
-      <NCard title="赔率监控" :bordered="false" size="small">
-        <template #header-extra>
-          <NTag type="info" :bordered="false" size="small">实时更新</NTag>
+      <!-- 日期选择 + 查询 -->
+      <NCard :bordered="false" class="card-wrapper" size="small">
+        <NSpace align="center">
+          <span>选择日期：</span>
+          <NDatePicker
+            v-model:value="currentDate"
+            type="date"
+            :update-value-on-close="true"
+            @update:value="handleDateChange"
+          />
+          <NButton type="primary" @click="loadData">
+            <template #icon><SvgIcon icon="mdi:magnify" /></template>
+            查询
+          </NButton>
+        </NSpace>
+      </NCard>
+
+      <!-- 赛事赔率 -->
+      <NCard :bordered="false" class="card-wrapper" size="small">
+        <template #header>
+          <span>赔率监控</span>
         </template>
-        <NDataTable :columns="columns" :data="mockData" size="small" :scroll-x="950" />
+        <template #header-extra>
+          <NTag type="primary" size="small" :bordered="false">共 {{ matchCount }} 场赛事</NTag>
+        </template>
+
+        <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
+          <NTabPane name="football" tab="足球">
+            <NDataTable
+              :columns="columns"
+              :data="matchList"
+              :loading="loading"
+              size="small"
+              :row-key="row => row.matchId"
+              :scroll-x="1400"
+            />
+          </NTabPane>
+          <NTabPane name="basketball" tab="篮球">
+            <NDataTable
+              :columns="columns"
+              :data="matchList"
+              :loading="loading"
+              size="small"
+              :row-key="row => row.matchId"
+              :scroll-x="1400"
+            />
+          </NTabPane>
+        </NTabs>
       </NCard>
     </NSpace>
   </div>
 </template>
+
+<style scoped></style>

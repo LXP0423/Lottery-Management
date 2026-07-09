@@ -539,3 +539,343 @@ export function fetchDeleteUserLevel(levelId: number) {
     method: 'delete'
   });
 }
+
+// ===================== 财务管理 =====================
+
+/** 管理端账户记录 */
+export interface AdminAccountRecordDTO {
+  detailId: number;
+  userId: number;
+  userName: string | null;
+  tradeType: number;
+  tradeAmount: number;
+  beforeBalance: number;
+  afterBalance: number;
+  businessType: number;
+  businessNo: string | null;
+  tradeStatus: number;
+  remark: string | null;
+  createTime: string;
+}
+
+/** 财务汇总 */
+export interface AccountSummaryDTO {
+  totalRecharge: number;
+  totalConsume: number;
+  todayRecharge: number;
+  todayConsume: number;
+  totalRecords: number;
+}
+
+/** 管理端账户记录搜索 */
+export function fetchAdminAccountRecords(params: {
+  page?: number;
+  pageSize?: number;
+  userId?: number;
+  userName?: string;
+  tradeType?: number;
+  businessType?: number;
+  startTime?: string;
+  endTime?: string;
+}) {
+  return request<PagedResult<AdminAccountRecordDTO>>({
+    url: '/Account/admin/records',
+    method: 'get',
+    params
+  });
+}
+
+/** 财务汇总 */
+export function fetchAccountSummary() {
+  return request<AccountSummaryDTO>({
+    url: '/Account/admin/summary'
+  });
+}
+
+// ===================== 系统设置 =====================
+
+/** 系统设置 */
+export interface SystemSettingDTO {
+  settingId: number;
+  settingKey: string;
+  settingValue: string;
+  valueType: number;
+  settingName: string;
+  description: string | null;
+  category: string;
+  isEncrypted: boolean;
+  isSystem: boolean;
+  sortOrder: number;
+  createdBy: number | null;
+  updatedBy: number | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 系统设置搜索参数 */
+export interface SystemSettingSearchParams {
+  page?: number;
+  pageSize?: number;
+  category?: string;
+  settingName?: string;
+  settingKey?: string;
+}
+
+/** 系统设置分页结果 */
+export interface PagedSettingsResult {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: SystemSettingDTO[];
+}
+
+/** 获取系统设置列表 */
+export function fetchSystemSettings(category?: string, includeSystem?: boolean) {
+  return request<SystemSettingDTO[]>({
+    url: '/SystemSettings',
+    method: 'get',
+    params: { category, includeSystem }
+  });
+}
+
+/** 搜索系统设置 */
+export function fetchSystemSettingSearch(data: SystemSettingSearchParams) {
+  return request<PagedSettingsResult>({
+    url: '/SystemSettings/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 创建系统设置 */
+export function fetchCreateSystemSetting(data: Partial<SystemSettingDTO>) {
+  return request<SystemSettingDTO>({
+    url: '/SystemSettings',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新系统设置 */
+export function fetchUpdateSystemSetting(settingId: number, data: Partial<SystemSettingDTO>) {
+  return request<SystemSettingDTO>({
+    url: `/SystemSettings/${settingId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除系统设置 */
+export function fetchDeleteSystemSetting(settingId: number) {
+  return request<boolean>({
+    url: `/SystemSettings/${settingId}`,
+    method: 'delete'
+  });
+}
+
+// ===================== 消息管理 =====================
+
+/** 消息搜索参数 */
+export interface MessageSearchParams {
+  page?: number;
+  pageSize?: number;
+  title?: string;
+  messageType?: number;
+  sendStatus?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
+/** 消息项 */
+export interface MessageDTO {
+  messageId: number;
+  messageGuid: string;
+  messageNo: string;
+  title: string;
+  content: string;
+  messageType: number;
+  senderId: number;
+  senderName: string;
+  sendStatus: number;
+  sendTime: string | null;
+  receiverCount: number;
+  readCount: number;
+  createTime: string;
+}
+
+/** 消息模板 */
+export interface MessageTemplateDTO {
+  templateId: number;
+  templateGuid: string;
+  templateCode: string;
+  templateName: string;
+  templateType: number;
+  category: string;
+  title: string;
+  content: string;
+  parameters: string | null;
+  isActive: boolean;
+  description: string | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 发送记录 */
+export interface MessageSendRecordDTO {
+  recordId: number;
+  recordGuid: string;
+  messageId: number;
+  userId: number;
+  sendStatus: number;
+  sendTime: string | null;
+  retryCount: number;
+  failReason: string | null;
+  readStatus: number;
+  readTime: string | null;
+  channelType: number;
+  createTime: string;
+  sendStatusDescription: string;
+  readStatusDescription: string;
+}
+
+/** 发送记录概览 */
+export interface SendRecordOverviewDTO {
+  totalRecords: number;
+  successCount: number;
+  failedCount: number;
+  pendingCount: number;
+  sendingCount: number;
+  successRate: number;
+  averageRetryCount: number;
+}
+
+/** 搜索消息 */
+export function fetchMessageSearch(data: MessageSearchParams) {
+  return request<PagedResult<MessageDTO>>({
+    url: '/Messages/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 发送系统通知 */
+export function fetchSendSystemNotification(data: {
+  title: string;
+  content: string;
+  receiverIds?: number[];
+}) {
+  return request<boolean>({
+    url: '/Messages/system-notification',
+    method: 'post',
+    data
+  });
+}
+
+/** 搜索消息模板 */
+export function fetchMessageTemplateSearch(data: {
+  page?: number;
+  pageSize?: number;
+  templateName?: string;
+  templateCode?: string;
+  templateType?: number;
+  category?: string;
+  isActive?: boolean;
+}) {
+  return request<PagedResult<MessageTemplateDTO>>({
+    url: '/Messages/templates/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 创建消息模板 */
+export function fetchCreateMessageTemplate(data: Partial<MessageTemplateDTO>) {
+  return request<MessageTemplateDTO>({
+    url: '/Messages/templates',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新消息模板 */
+export function fetchUpdateMessageTemplate(templateGuid: string, data: Partial<MessageTemplateDTO>) {
+  return request<MessageTemplateDTO>({
+    url: `/Messages/templates/${templateGuid}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除消息模板 */
+export function fetchDeleteMessageTemplate(templateGuid: string) {
+  return request<boolean>({
+    url: `/Messages/templates/${templateGuid}`,
+    method: 'delete'
+  });
+}
+
+/** 搜索发送记录 */
+export function fetchSendRecordSearch(data: {
+  page?: number;
+  pageSize?: number;
+  messageId?: number;
+  userId?: number;
+  sendStatus?: number;
+  readStatus?: number;
+  channelType?: number;
+  sendTimeStart?: string;
+  sendTimeEnd?: string;
+}) {
+  return request<PagedResult<MessageSendRecordDTO>>({
+    url: '/Messages/send-records/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 发送记录概览 */
+export function fetchSendRecordOverview(startDate?: string, endDate?: string) {
+  return request<SendRecordOverviewDTO>({
+    url: '/Messages/send-records/overview',
+    method: 'get',
+    params: { startDate, endDate }
+  });
+}
+
+// ===================== 会员管理 =====================
+
+/** 会员订单 */
+export interface MemberOrderDTO {
+  orderId: number;
+  orderGuid: string;
+  userId: number;
+  userName: string;
+  planId: number;
+  planName: string;
+  memberType: number;
+  memberTypeName: string;
+  durationDays: number;
+  orderAmount: number;
+  payType: number;
+  payStatus: number;
+  payTime: string | null;
+  expireTime: string | null;
+  createTime: string;
+}
+
+/** 管理端会员订单搜索 */
+export function fetchAdminMemberOrders(params: {
+  page?: number;
+  pageSize?: number;
+  userId?: number;
+  userName?: string;
+  payStatus?: number;
+  startDate?: string;
+  endDate?: string;
+}) {
+  return request<PagedResult<MemberOrderDTO>>({
+    url: '/Members/admin/orders',
+    method: 'get',
+    params
+  });
+}

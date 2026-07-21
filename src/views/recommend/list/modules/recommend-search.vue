@@ -12,6 +12,7 @@ export interface RecommendSearchParams {
   issueNo?: string;
   tier?: number | null;
   status?: number | null;
+  generationType?: number | null;
 }
 
 const model = ref<RecommendSearchParams>({
@@ -20,7 +21,8 @@ const model = ref<RecommendSearchParams>({
   lotteryTypeId: null,
   issueNo: '',
   tier: null,
-  status: null
+  status: null,
+  generationType: null
 });
 
 // 彩种选项
@@ -35,12 +37,20 @@ const lotteryOptions = [
   { label: '七星彩', value: 8 }
 ];
 
+// 算法选项
+const algorithmOptions = [
+  { label: '星辰智算', value: 1 },
+  { label: '全量精选', value: 2 }
+];
+
 // 档位选项
 const tierOptions = [
-  { label: '体验包', value: 1 },
-  { label: '经济包', value: 2 },
-  { label: '标准包', value: 3 },
-  { label: '专业包', value: 4 }
+  { label: 'A 档', value: 1 },
+  { label: 'B 档', value: 2 },
+  { label: 'C 档', value: 3 },
+  { label: 'D 档', value: 4 },
+  { label: 'E 档', value: 5 },
+  { label: 'F 档', value: 6 }
 ];
 
 // 状态选项
@@ -63,6 +73,7 @@ function handleReset() {
   model.value.issueNo = '';
   model.value.tier = null;
   model.value.status = null;
+  model.value.generationType = null;
   model.value.page = 1;
   emit('search');
 }
@@ -78,6 +89,9 @@ defineExpose({ model });
           <NGrid responsive="screen" item-responsive>
             <NFormItemGi span="24 s:12 m:6" label="彩种" path="lotteryTypeId" class="pr-24px">
               <NSelect v-model:value="model.lotteryTypeId" :options="lotteryOptions" placeholder="请选择彩种" clearable />
+            </NFormItemGi>
+            <NFormItemGi span="24 s:12 m:6" label="算法" path="generationType" class="pr-24px">
+              <NSelect v-model:value="model.generationType" :options="algorithmOptions" placeholder="请选择算法" clearable />
             </NFormItemGi>
             <NFormItemGi span="24 s:12 m:6" label="期号" path="issueNo" class="pr-24px">
               <NInput v-model:value="model.issueNo" placeholder="如 2026084" clearable />

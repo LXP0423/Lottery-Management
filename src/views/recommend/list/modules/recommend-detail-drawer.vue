@@ -97,6 +97,15 @@ function formatRed(n: number): string {
           <NCard title="基本信息" size="small" :bordered="false">
             <NDescriptions :column="3" label-placement="left" size="small" bordered>
               <NDescriptionsItem label="推荐ID">{{ detail.recommendId }}</NDescriptionsItem>
+              <NDescriptionsItem label="算法">
+                <NTag
+                  size="small"
+                  :bordered="false"
+                  :type="detail.generationType === 1 ? 'warning' : (detail.generationType === 2 ? 'success' : 'default')"
+                >
+                  {{ detail.algorithmName || (detail.generationType === 1 ? '星辰智算' : '全量精选') }}
+                </NTag>
+              </NDescriptionsItem>
               <NDescriptionsItem label="期号">{{ detail.issueNo }}</NDescriptionsItem>
               <NDescriptionsItem label="档位">{{ detail.tierName }}</NDescriptionsItem>
               <NDescriptionsItem label="注数">{{ detail.betCount }}</NDescriptionsItem>
@@ -106,7 +115,7 @@ function formatRed(n: number): string {
               </NDescriptionsItem>
               <NDescriptionsItem label="购买次数">{{ detail.purchaseCount }}</NDescriptionsItem>
               <NDescriptionsItem label="生成时间" :span="2">
-                {{ new Date(detail.generateTime).toLocaleString('zh-CN', { hour12: false }) }}
+                {{ detail.generateTime ? new Date(detail.generateTime).toLocaleString('zh-CN', { hour12: false }) : '-' }}
               </NDescriptionsItem>
             </NDescriptions>
           </NCard>

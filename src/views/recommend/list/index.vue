@@ -55,7 +55,7 @@ const statusMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
 
 // ===================== 工具函数 =====================
 
-function formatTime(time: string | null) {
+function formatTime(time: string | null | undefined) {
   if (!time) return '-';
   return new Date(time).toLocaleString('zh-CN', { hour12: false });
 }
@@ -67,7 +67,8 @@ function buildSearchParams() {
     lotteryTypeId: searchParams.value.lotteryTypeId ?? undefined,
     issueNo: searchParams.value.issueNo || undefined,
     tier: searchParams.value.tier ?? undefined,
-    status: searchParams.value.status ?? undefined
+    status: searchParams.value.status ?? undefined,
+    generationType: searchParams.value.generationType ?? undefined
   };
 }
 
@@ -122,11 +123,26 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
       width: 80
     },
     {
+      key: 'algorithmName',
+      title: '算法',
+      align: 'center',
+      width: 100,
+      render: (row: RecommendSchemeDTO) => (
+        <NTag
+          size="small"
+          bordered={false}
+          type={row.generationType === 1 ? 'warning' : (row.generationType === 2 ? 'success' : 'default')}
+        >
+          {row.algorithmName || (row.generationType === 1 ? '星辰智算' : '全量精选')}
+        </NTag>
+      )
+    },
+    {
       key: 'lotteryTypeId',
       title: '彩种',
       align: 'center',
       width: 90,
-      render: (row: RecommendSchemeDTO) => lotteryNameMap[row.lotteryTypeId] || `#${row.lotteryTypeId}`
+      render: (row: RecommendSchemeDTO) => lotteryNameMap[row.lotteryTypeId ?? 0] || `#${row.lotteryTypeId}`
     },
     {
       key: 'issueNo',
@@ -178,7 +194,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
       align: 'center',
       width: 90,
       render: (row: RecommendSchemeDTO) => {
-        const s = statusMap[row.status] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
+        const s = statusMap[row.status ?? 0] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
         return (
           <NTag type={s.type} size="small" bordered={false}>
             {s.label}

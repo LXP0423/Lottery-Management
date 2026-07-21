@@ -314,16 +314,18 @@ export function fetchSchemeSearch(data: {
 export interface RecommendSchemeDTO {
   recommendId: number;
   recommendGuid: string;
-  lotteryTypeId: number;
-  issueNo: string;
+  generationType?: number;
+  algorithmName?: string;
+  lotteryTypeId?: number;
+  issueNo?: string;
   tier: number;
   tierName: string;
   betCount: number;
   price: number;
   qualityScore: number | null;
-  status: number;
+  status?: number;
   purchaseCount: number;
-  generateTime: string;
+  generateTime?: string;
 }
 
 /** 智选方案详情 DTO (含号码包和依据卡片) */
@@ -341,6 +343,7 @@ export function fetchRecommendSchemesAdmin(params: {
   issueNo?: string;
   tier?: number;
   status?: number;
+  generationType?: number;
 }) {
   return request<PagedResult<RecommendSchemeDTO>>({
     url: '/RecommendSchemes/admin/list',

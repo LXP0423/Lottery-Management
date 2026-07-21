@@ -1,32 +1,23 @@
-<script setup lang="ts">
-import { h, onMounted, ref } from 'vue';
-import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+<script setup lang="tsx">
+import { ref } from 'vue';
+import { NButton, NPopconfirm, NTag } from 'naive-ui';
 import {
   fetchArticleSearch,
-  fetchCreateArticle,
-  fetchUpdateArticle,
   fetchDeleteArticle,
   type ArticleDTO
 } from '@/service/api/business';
+import { useAppStore } from '@/store/modules/app';
+import { useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
+import NewsOperateDrawer from './modules/news-operate-drawer.vue';
+import NewsSearch from './modules/news-search.vue';
 
 defineOptions({
   name: 'ContentNews'
 });
 
-// 加载状态
-const loading = ref(false);
-const articleList = ref<ArticleDTO[]>([]);
-const page = ref(1);
-const pageSize = ref(20);
-const totalCount = ref(0);
+const appStore = useAppStore();
 
-// 搜索条件
-const searchForm = ref({
-  title: '',
-  articleType: null as number | null,
-  isActive: null as number | null
-});
+// ===================== 常量映射 =====================
 
 // 文章类型映射
 const articleTypeMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
@@ -35,437 +26,222 @@ const articleTypeMap: Record<number, { label: string; type: NaiveUI.ThemeColor }
   3: { label: '帮助', type: 'success' }
 };
 
-// 加载数据
-async function loadData() {
-  loading.value = true;
-  try {
-    const { data, error } = await fetchArticleSearch({
-      page: page.value,
-      pageSize: pageSize.value,
-      title: searchForm.value.title || undefined,
-      articleType: searchForm.value.articleType ?? undefined,
-      isActive:
-        searchForm.value.isActive === null
-          ? undefined
-          : searchForm.value.isActive === 1
-            ? true
-            : false
-    });
-    if (!error && data) {
-      articleList.value = data.items || [];
-      totalCount.value = data.totalCount || 0;
-    }
-  } finally {
-    loading.value = false;
-  }
+// ===================== 工具函数 =====================
+
+/** 格式化时间 */
+function formatTime(time: string | null): string {
+  if (!time) return '-';
+  return new Date(time).toLocaleString('zh-CN', { hour12: false });
 }
 
-function handleSearch() {
-  page.value = 1;
-  loadData();
-}
+// ===================== 搜索参数 =====================
 
-function handleReset() {
-  searchForm.value = { title: '', articleType: null, isActive: null };
-  page.value = 1;
-  loadData();
-}
+type NewsSearchParams = {
+  page: number;
+  pageSize: number;
+  title: string | null;
+  category: string | null;
+  isActive: number | null;
+  startDate: string | null;
+  endDate: string | null;
+};
 
-function handlePageChange(p: number) {
-  page.value = p;
-  loadData();
-}
-
-function handlePageSizeChange(ps: number) {
-  pageSize.value = ps;
-  page.value = 1;
-  loadData();
-}
-
-// ===== 新增/编辑弹窗 =====
-const modalVisible = ref(false);
-const modalLoading = ref(false);
-const modalTitle = ref('新增文章');
-const editingId = ref<number | null>(null);
-const editForm = ref({
-  title: '',
-  subTitle: '',
-  content: '',
-  summary: '',
-  coverImage: '',
-  articleType: 1,
-  category: '',
-  tags: '',
-  author: '',
-  source: '',
-  isActive: true,
-  isHot: false,
-  isTop: false,
-  sortOrder: 0
+const searchParams = ref<NewsSearchParams>({
+  page: 1,
+  pageSize: 10,
+  title: null,
+  category: null,
+  isActive: null,
+  startDate: null,
+  endDate: null
 });
 
-function resetEditForm() {
-  editForm.value = {
-    title: '',
-    subTitle: '',
-    content: '',
-    summary: '',
-    coverImage: '',
-    articleType: 1,
-    category: '',
-    tags: '',
-    author: '',
-    source: '',
-    isActive: true,
-    isHot: false,
-    isTop: false,
-    sortOrder: 0
+/** 将可空字段转为 undefined，适配后端 ArticleSearchParams */
+function buildSearchParams(params: NewsSearchParams) {
+  return {
+    page: params.page,
+    pageSize: params.pageSize,
+    title: params.title || undefined,
+    category: params.category || undefined,
+    isActive: params.isActive === null ? undefined : params.isActive === 1
   };
 }
 
-function openCreateModal() {
-  editingId.value = null;
-  modalTitle.value = '新增文章';
-  resetEditForm();
-  modalVisible.value = true;
-}
+// ===================== 表格 =====================
 
-function openEditModal(row: ArticleDTO) {
-  editingId.value = row.articleId;
-  modalTitle.value = '编辑文章';
-  editForm.value = {
-    title: row.title || '',
-    subTitle: row.subTitle || '',
-    content: row.content || '',
-    summary: row.summary || '',
-    coverImage: row.coverImage || '',
-    articleType: row.articleType,
-    category: row.category || '',
-    tags: row.tags || '',
-    author: row.author || '',
-    source: row.source || '',
-    isActive: row.isActive,
-    isHot: row.isHot,
-    isTop: row.isTop,
-    sortOrder: row.sortOrder
-  };
-  modalVisible.value = true;
-}
-
-async function handleSave() {
-  if (!editForm.value.title) {
-    window.$message?.warning('请输入文章标题');
-    return;
-  }
-  if (!editForm.value.content) {
-    window.$message?.warning('请输入文章内容');
-    return;
-  }
-  modalLoading.value = true;
-  try {
-    const payload: Partial<ArticleDTO> = {
-      title: editForm.value.title,
-      subTitle: editForm.value.subTitle || null,
-      content: editForm.value.content,
-      summary: editForm.value.summary || null,
-      coverImage: editForm.value.coverImage || null,
-      articleType: editForm.value.articleType,
-      category: editForm.value.category || null,
-      tags: editForm.value.tags || null,
-      author: editForm.value.author || null,
-      source: editForm.value.source || null,
-      isActive: editForm.value.isActive,
-      isHot: editForm.value.isHot,
-      isTop: editForm.value.isTop,
-      sortOrder: editForm.value.sortOrder
-    };
-    if (editingId.value === null) {
-      const { data, error } = await fetchCreateArticle(payload);
-      if (!error && data) {
-        window.$message?.success('文章创建成功');
-        modalVisible.value = false;
-        loadData();
-      }
-    } else {
-      const { data, error } = await fetchUpdateArticle(editingId.value, payload);
-      if (!error && data) {
-        window.$message?.success('文章更新成功');
-        modalVisible.value = false;
-        loadData();
-      }
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination } = useNaivePaginatedTable({
+  api: () => fetchArticleSearch(buildSearchParams(searchParams.value)),
+  transform: response => {
+    const { data: respData, error } = response;
+    if (!error && respData) {
+      return { data: respData.items || [], pageNum: respData.page, pageSize: respData.pageSize, total: respData.totalCount };
     }
-  } finally {
-    modalLoading.value = false;
+    return { data: [], pageNum: 1, pageSize: 10, total: 0 };
+  },
+  onPaginationParamsChange: params => {
+    searchParams.value.page = params.page ?? 1;
+    searchParams.value.pageSize = params.pageSize ?? 10;
+  },
+  columns: () => [
+    {
+      type: 'selection',
+      align: 'center',
+      width: 48
+    },
+    {
+      key: 'index',
+      title: '序号',
+      align: 'center',
+      width: 64,
+      render: (_, index) => index + 1
+    },
+    {
+      key: 'title',
+      title: '标题',
+      align: 'center',
+      minWidth: 180,
+      ellipsis: { tooltip: true }
+    },
+    {
+      key: 'articleType',
+      title: '分类',
+      align: 'center',
+      width: 100,
+      render: (row: ArticleDTO) => {
+        const t = articleTypeMap[row.articleType] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
+        return (
+          <NTag type={t.type} size="small" bordered={false}>
+            {t.label}
+          </NTag>
+        );
+      }
+    },
+    {
+      key: 'isActive',
+      title: '状态',
+      align: 'center',
+      width: 90,
+      render: (row: ArticleDTO) => (
+        <NTag type={row.isActive ? 'success' : 'default'} size="small" bordered={false}>
+          {row.isActive ? '上架' : '下架'}
+        </NTag>
+      )
+    },
+    {
+      key: 'author',
+      title: '作者',
+      align: 'center',
+      width: 110,
+      ellipsis: { tooltip: true },
+      render: (row: ArticleDTO) => row.author || '-'
+    },
+    {
+      key: 'sortOrder',
+      title: '排序',
+      align: 'right',
+      width: 80,
+      render: (row: ArticleDTO) => row.sortOrder
+    },
+    {
+      key: 'publishTime',
+      title: '发布时间',
+      align: 'center',
+      width: 170,
+      render: (row: ArticleDTO) => formatTime(row.publishTime)
+    },
+    {
+      key: 'operate',
+      title: '操作',
+      align: 'center',
+      width: 140,
+      fixed: 'right',
+      render: (row: ArticleDTO) => (
+        <div class="flex-center gap-8px">
+          <NButton type="primary" ghost size="small" onClick={() => edit(row.articleId)}>
+            编辑
+          </NButton>
+          <NPopconfirm onPositiveClick={() => handleDelete(row)}>
+            {{
+              default: () => `确认删除文章「${row.title}」？`,
+              trigger: () => (
+                <NButton type="error" ghost size="small">
+                  删除
+                </NButton>
+              )
+            }}
+          </NPopconfirm>
+        </div>
+      )
+    }
+  ]
+});
+
+const {
+  drawerVisible,
+  operateType,
+  editingData,
+  handleAdd,
+  handleEdit,
+  checkedRowKeys,
+  onBatchDeleted,
+  onDeleted
+} = useTableOperate(data, 'articleId', getData);
+
+async function handleBatchDelete() {
+  const ids = checkedRowKeys.value.map(k => Number(k)).filter(Boolean);
+  if (ids.length === 0) return;
+  for (const id of ids) {
+    await fetchDeleteArticle(id);
   }
+  onBatchDeleted();
 }
 
-// ===== 删除 =====
 async function handleDelete(row: ArticleDTO) {
   const { error } = await fetchDeleteArticle(row.articleId);
   if (!error) {
-    window.$message?.success('文章已删除');
-    loadData();
+    onDeleted();
   }
 }
 
-const columns: DataTableColumns<ArticleDTO> = [
-  { key: 'title', title: '标题', align: 'center', minWidth: 180, ellipsis: { tooltip: true } },
-  {
-    key: 'articleType',
-    title: '类型',
-    align: 'center',
-    width: 90,
-    render: row => {
-      const t = articleTypeMap[row.articleType] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
-      return h(NTag, { type: t.type, size: 'small', bordered: false }, { default: () => t.label });
-    }
-  },
-  { key: 'category', title: '分类', align: 'center', width: 110, ellipsis: { tooltip: true } },
-  { key: 'author', title: '作者', align: 'center', width: 100, ellipsis: { tooltip: true } },
-  {
-    key: 'viewCount',
-    title: '浏览量',
-    align: 'right',
-    width: 90,
-    sorter: (a, b) => a.viewCount - b.viewCount,
-    render: row => row.viewCount.toLocaleString()
-  },
-  {
-    key: 'isActive',
-    title: '状态',
-    align: 'center',
-    width: 80,
-    render: row =>
-      h(
-        NTag,
-        { type: row.isActive ? 'success' : 'default', size: 'small', bordered: false },
-        { default: () => (row.isActive ? '上架' : '下架') }
-      )
-  },
-  {
-    key: 'isTop',
-    title: '置顶',
-    align: 'center',
-    width: 80,
-    render: row =>
-      h(
-        NTag,
-        { type: row.isTop ? 'warning' : 'default', size: 'small', bordered: false },
-        { default: () => (row.isTop ? '是' : '否') }
-      )
-  },
-  {
-    key: 'isHot',
-    title: '热门',
-    align: 'center',
-    width: 80,
-    render: row =>
-      h(
-        NTag,
-        { type: row.isHot ? 'error' : 'default', size: 'small', bordered: false },
-        { default: () => (row.isHot ? '是' : '否') }
-      )
-  },
-  {
-    key: 'publishTime',
-    title: '发布时间',
-    align: 'center',
-    width: 170,
-    render: row => (row.publishTime ? new Date(row.publishTime).toLocaleString('zh-CN') : '-')
-  },
-  {
-    key: 'createTime',
-    title: '创建时间',
-    align: 'center',
-    width: 170,
-    sorter: 'default',
-    render: row => (row.createTime ? new Date(row.createTime).toLocaleString('zh-CN') : '-')
-  },
-  {
-    key: 'operate',
-    title: '操作',
-    align: 'center',
-    width: 140,
-    fixed: 'right',
-    render: row =>
-      h(NSpace, { justify: 'center', size: 'small' }, {
-        default: () => [
-          h(
-            NButton,
-            { size: 'small', type: 'primary', ghost: true, onClick: () => openEditModal(row) },
-            { default: () => '编辑' }
-          ),
-          h(
-            NPopconfirm,
-            { onPositiveClick: () => handleDelete(row) },
-            {
-              trigger: () => h(NButton, { size: 'small', type: 'error', ghost: true }, { default: () => '删除' }),
-              default: () => `确认删除文章「${row.title}」？`
-            }
-          )
-        ]
-      })
-  }
-];
-
-onMounted(() => {
-  loadData();
-});
+function edit(id: number) {
+  handleEdit(id);
+}
 </script>
 
 <template>
-  <div class="h-full overflow-auto">
-    <NSpace vertical :size="16">
-      <!-- 搜索区 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <NForm label-placement="left" :show-feedback="false" inline>
-          <NFormItem label="标题">
-            <NInput v-model:value="searchForm.title" placeholder="输入文章标题" clearable style="width: 200px" />
-          </NFormItem>
-          <NFormItem label="类型">
-            <NSelect
-              v-model:value="searchForm.articleType"
-              placeholder="全部"
-              clearable
-              :options="[
-                { label: '资讯', value: 1 },
-                { label: '公告', value: 2 },
-                { label: '帮助', value: 3 }
-              ]"
-              style="width: 140px"
-            />
-          </NFormItem>
-          <NFormItem label="状态">
-            <NSelect
-              v-model:value="searchForm.isActive"
-              placeholder="全部"
-              clearable
-              :options="[
-                { label: '上架', value: 1 },
-                { label: '下架', value: 0 }
-              ]"
-              style="width: 120px"
-            />
-          </NFormItem>
-          <NFormItem>
-            <NSpace>
-              <NButton type="primary" @click="handleSearch">
-                <template #icon><SvgIcon icon="mdi:magnify" /></template>
-                搜索
-              </NButton>
-              <NButton @click="handleReset">
-                <template #icon><SvgIcon icon="mdi:refresh" /></template>
-                重置
-              </NButton>
-            </NSpace>
-          </NFormItem>
-        </NForm>
-      </NCard>
-
-      <!-- 表格 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <template #header-extra>
-          <NSpace>
-            <NButton type="primary" @click="openCreateModal">
-              <template #icon><SvgIcon icon="mdi:plus" /></template>
-              新增文章
-            </NButton>
-          </NSpace>
-        </template>
-        <NDataTable
-          :columns="columns"
-          :data="articleList"
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <NewsSearch v-model:model="searchParams" @search="getDataByPage" />
+    <NCard title="资讯管理" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header-extra>
+        <TableHeaderOperation
+          v-model:columns="columnChecks"
+          :disabled-delete="checkedRowKeys.length === 0"
           :loading="loading"
-          size="small"
-          :row-key="row => row.articleId"
-          :scroll-x="1400"
-          remote
-          :pagination="{
-            page: page,
-            pageSize: pageSize,
-            itemCount: totalCount,
-            showSizePicker: true,
-            pageSizes: [20, 50, 100],
-            onChange: handlePageChange,
-            onUpdatePageSize: handlePageSizeChange
-          }"
+          @add="handleAdd"
+          @delete="handleBatchDelete"
+          @refresh="getData"
         />
-      </NCard>
-    </NSpace>
-
-    <!-- 新增/编辑文章弹窗 -->
-    <NModal v-model:show="modalVisible" preset="card" :title="modalTitle" style="width: 720px" :bordered="false">
-      <NForm label-placement="left" :show-feedback="false">
-        <NFormItem label="标题" required>
-          <NInput v-model:value="editForm.title" placeholder="请输入文章标题" style="width: 100%" />
-        </NFormItem>
-        <NFormItem label="副标题">
-          <NInput v-model:value="editForm.subTitle" placeholder="请输入副标题" style="width: 100%" />
-        </NFormItem>
-        <NFormItem label="内容" required label-placement="top">
-          <NInput
-            v-model:value="editForm.content"
-            type="textarea"
-            placeholder="请输入文章内容"
-            :rows="6"
-            style="width: 100%"
-          />
-        </NFormItem>
-        <NFormItem label="摘要" label-placement="top">
-          <NInput
-            v-model:value="editForm.summary"
-            type="textarea"
-            placeholder="请输入文章摘要"
-            :rows="3"
-            style="width: 100%"
-          />
-        </NFormItem>
-        <NFormItem label="封面图片">
-          <NInput v-model:value="editForm.coverImage" placeholder="请输入封面图片URL" style="width: 100%" />
-        </NFormItem>
-        <NFormItem label="类型">
-          <NSelect
-            v-model:value="editForm.articleType"
-            :options="[
-              { label: '资讯', value: 1 },
-              { label: '公告', value: 2 },
-              { label: '帮助', value: 3 }
-            ]"
-            style="width: 200px"
-          />
-        </NFormItem>
-        <NFormItem label="分类">
-          <NInput v-model:value="editForm.category" placeholder="请输入分类" style="width: 200px" />
-        </NFormItem>
-        <NFormItem label="标签">
-          <NInput v-model:value="editForm.tags" placeholder="请输入标签，逗号分隔" style="width: 100%" />
-        </NFormItem>
-        <NFormItem label="作者">
-          <NInput v-model:value="editForm.author" placeholder="请输入作者" style="width: 200px" />
-        </NFormItem>
-        <NFormItem label="来源">
-          <NInput v-model:value="editForm.source" placeholder="请输入来源" style="width: 200px" />
-        </NFormItem>
-        <NFormItem label="上架">
-          <NSwitch v-model:value="editForm.isActive" />
-        </NFormItem>
-        <NFormItem label="热门">
-          <NSwitch v-model:value="editForm.isHot" />
-        </NFormItem>
-        <NFormItem label="置顶">
-          <NSwitch v-model:value="editForm.isTop" />
-        </NFormItem>
-        <NFormItem label="排序">
-          <NInputNumber v-model:value="editForm.sortOrder" :min="0" style="width: 200px" />
-        </NFormItem>
-      </NForm>
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="modalVisible = false">取消</NButton>
-          <NButton type="primary" :loading="modalLoading" @click="handleSave">确认</NButton>
-        </NSpace>
       </template>
-    </NModal>
+      <NDataTable
+        v-model:checked-row-keys="checkedRowKeys"
+        :columns="columns"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="1100"
+        :loading="loading"
+        remote
+        :row-key="row => row.articleId"
+        :pagination="mobilePagination"
+        class="sm:h-full"
+      />
+      <NewsOperateDrawer
+        v-model:visible="drawerVisible"
+        :operate-type="operateType"
+        :row-data="editingData"
+        @submitted="getDataByPage"
+      />
+    </NCard>
   </div>
 </template>
 

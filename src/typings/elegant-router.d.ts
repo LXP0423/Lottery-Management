@@ -126,6 +126,8 @@ declare module "@elegant-router/types" {
     "pro-naive_table": "/pro-naive/table";
     "pro-naive_table_remote": "/pro-naive/table/remote";
     "pro-naive_table_row-edit": "/pro-naive/table/row-edit";
+    "recommend": "/recommend";
+    "recommend_list": "/recommend/list";
     "scheme": "/scheme";
     "scheme_list": "/scheme/list";
     "scheme_stats": "/scheme/stats";
@@ -209,6 +211,7 @@ declare module "@elegant-router/types" {
     | "multi-menu"
     | "plugin"
     | "pro-naive"
+    | "recommend"
     | "scheme"
     | "system"
     | "user"
@@ -303,6 +306,7 @@ declare module "@elegant-router/types" {
     | "pro-naive_form_step"
     | "pro-naive_table_remote"
     | "pro-naive_table_row-edit"
+    | "recommend_list"
     | "scheme_list"
     | "scheme_stats"
     | "system_alert"

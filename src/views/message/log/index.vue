@@ -1,240 +1,251 @@
-<script setup lang="ts">
-import { h, onMounted, ref } from 'vue';
-import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+<script setup lang="tsx">
+import { onMounted, ref } from 'vue';
+import { NTag } from 'naive-ui';
 import {
   fetchSendRecordSearch,
   fetchSendRecordOverview,
   type MessageSendRecordDTO,
   type SendRecordOverviewDTO
 } from '@/service/api/business';
+import { useAppStore } from '@/store/modules/app';
+import { useNaivePaginatedTable } from '@/hooks/common/table';
+import LogSearch from './modules/log-search.vue';
 
 defineOptions({
   name: 'MessageLog'
 });
 
-// 加载状态
-const loading = ref(false);
-const recordList = ref<MessageSendRecordDTO[]>([]);
-const page = ref(1);
-const pageSize = ref(20);
-const totalCount = ref(0);
+const appStore = useAppStore();
 
-// 概览数据
-const overview = ref<SendRecordOverviewDTO | null>(null);
-
-// 搜索条件
-const searchForm = ref({
-  messageId: null as number | null,
-  userId: null as number | null,
-  sendStatus: null as number | null
-});
+// ===================== 常量映射 =====================
 
 // 发送状态映射
 const sendStatusMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
   0: { label: '待发送', type: 'default' },
   1: { label: '发送中', type: 'info' },
   2: { label: '已发送', type: 'success' },
-  3: { label: '失败', type: 'error' }
+  3: { label: '发送失败', type: 'error' }
 };
 
-// 读取状态映射
-const readStatusMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
-  0: { label: '未读', type: 'default' },
-  1: { label: '已读', type: 'success' }
+// 发送渠道映射
+const channelTypeMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
+  1: { label: '站内信', type: 'info' },
+  2: { label: '短信', type: 'success' },
+  3: { label: '邮件', type: 'warning' },
+  4: { label: '推送', type: 'primary' }
 };
 
-// 加载数据（并行加载列表与概览）
-async function loadData() {
-  loading.value = true;
-  try {
-    const [searchRes, overviewRes] = await Promise.all([
-      fetchSendRecordSearch({
-        page: page.value,
-        pageSize: pageSize.value,
-        messageId: searchForm.value.messageId ?? undefined,
-        userId: searchForm.value.userId ?? undefined,
-        sendStatus: searchForm.value.sendStatus ?? undefined
-      }),
-      fetchSendRecordOverview()
-    ]);
-    if (!searchRes.error && searchRes.data) {
-      recordList.value = searchRes.data.items || [];
-      totalCount.value = searchRes.data.totalCount || 0;
-    }
-    if (!overviewRes.error && overviewRes.data) {
-      overview.value = overviewRes.data;
-    }
-  } finally {
-    loading.value = false;
+// ===================== 工具函数 =====================
+
+function formatTime(time: string | null): string {
+  if (!time) return '-';
+  return new Date(time).toLocaleString('zh-CN', { hour12: false });
+}
+
+// ===================== 概览统计 =====================
+
+const overview = ref<SendRecordOverviewDTO | null>(null);
+
+async function loadOverview() {
+  const { data, error } = await fetchSendRecordOverview();
+  if (!error && data) {
+    overview.value = data;
   }
 }
 
-function handleSearch() {
-  page.value = 1;
-  loadData();
-}
+// ===================== 搜索参数 =====================
 
-function handleReset() {
-  searchForm.value = { messageId: null, userId: null, sendStatus: null };
-  page.value = 1;
-  loadData();
-}
+type LogSearchParams = {
+  page: number;
+  pageSize: number;
+  sendStatus: number | null;
+  sendTimeStart: string | null;
+  sendTimeEnd: string | null;
+  messageId: number | null;
+  userId: number | null;
+};
 
-function handlePageChange(p: number) {
-  page.value = p;
-  loadData();
-}
-
-function handlePageSizeChange(ps: number) {
-  pageSize.value = ps;
-  page.value = 1;
-  loadData();
-}
-
-const columns: DataTableColumns<MessageSendRecordDTO> = [
-  { key: 'recordId', title: '记录ID', align: 'center', width: 90 },
-  { key: 'messageId', title: '消息ID', align: 'center', width: 100 },
-  { key: 'userId', title: '用户ID', align: 'center', width: 100 },
-  {
-    key: 'sendStatus',
-    title: '发送状态',
-    align: 'center',
-    width: 100,
-    render: row => {
-      const s = sendStatusMap[row.sendStatus] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
-      return h(NTag, { type: s.type, size: 'small', bordered: false }, { default: () => s.label });
-    }
-  },
-  {
-    key: 'sendTime',
-    title: '发送时间',
-    align: 'center',
-    width: 170,
-    render: row => (row.sendTime ? new Date(row.sendTime).toLocaleString('zh-CN') : '-')
-  },
-  { key: 'retryCount', title: '重试次数', align: 'center', width: 100 },
-  {
-    key: 'readStatus',
-    title: '读取状态',
-    align: 'center',
-    width: 100,
-    render: row => {
-      const r = readStatusMap[row.readStatus] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
-      return h(NTag, { type: r.type, size: 'small', bordered: false }, { default: () => r.label });
-    }
-  },
-  { key: 'channelType', title: '渠道类型', align: 'center', width: 100 },
-  {
-    key: 'createTime',
-    title: '创建时间',
-    align: 'center',
-    width: 170,
-    render: row => (row.createTime ? new Date(row.createTime).toLocaleString('zh-CN') : '-')
-  }
-];
-
-onMounted(() => {
-  loadData();
+const searchParams = ref<LogSearchParams>({
+  page: 1,
+  pageSize: 10,
+  sendStatus: null,
+  sendTimeStart: null,
+  sendTimeEnd: null,
+  messageId: null,
+  userId: null
 });
+
+/** 将可空字段转为 undefined，适配后端搜索参数 */
+function buildSearchParams(params: LogSearchParams) {
+  return {
+    page: params.page,
+    pageSize: params.pageSize,
+    sendStatus: params.sendStatus ?? undefined,
+    sendTimeStart: params.sendTimeStart || undefined,
+    sendTimeEnd: params.sendTimeEnd || undefined,
+    messageId: params.messageId ?? undefined,
+    userId: params.userId ?? undefined
+  };
+}
+
+// ===================== 表格 =====================
+
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination } = useNaivePaginatedTable({
+  api: () => fetchSendRecordSearch(buildSearchParams(searchParams.value)),
+  transform: response => {
+    const { data: respData, error } = response;
+    if (!error && respData) {
+      return {
+        data: respData.items || [],
+        pageNum: respData.page,
+        pageSize: respData.pageSize,
+        total: respData.totalCount
+      };
+    }
+    return { data: [], pageNum: 1, pageSize: 10, total: 0 };
+  },
+  onPaginationParamsChange: params => {
+    searchParams.value.page = params.page ?? 1;
+    searchParams.value.pageSize = params.pageSize ?? 10;
+  },
+  columns: () => [
+    {
+      key: 'index',
+      title: '序号',
+      align: 'center',
+      width: 64,
+      render: (_, index) => index + 1
+    },
+    {
+      key: 'messageId',
+      title: '消息标题',
+      align: 'center',
+      width: 110,
+      render: (row: MessageSendRecordDTO) => `消息#${row.messageId}`
+    },
+    {
+      key: 'userId',
+      title: '接收人',
+      align: 'center',
+      width: 110,
+      render: (row: MessageSendRecordDTO) => `用户#${row.userId}`
+    },
+    {
+      key: 'channelType',
+      title: '发送渠道',
+      align: 'center',
+      width: 100,
+      render: (row: MessageSendRecordDTO) => {
+        const c = channelTypeMap[row.channelType] || { label: String(row.channelType), type: 'default' as NaiveUI.ThemeColor };
+        return (
+          <NTag type={c.type} size="small" bordered={false}>
+            {c.label}
+          </NTag>
+        );
+      }
+    },
+    {
+      key: 'sendStatus',
+      title: '发送状态',
+      align: 'center',
+      width: 100,
+      render: (row: MessageSendRecordDTO) => {
+        const s = sendStatusMap[row.sendStatus] || {
+          label: row.sendStatusDescription || '未知',
+          type: 'default' as NaiveUI.ThemeColor
+        };
+        return (
+          <NTag type={s.type} size="small" bordered={false}>
+            {s.label}
+          </NTag>
+        );
+      }
+    },
+    {
+      key: 'sendTime',
+      title: '发送时间',
+      align: 'center',
+      width: 170,
+      render: (row: MessageSendRecordDTO) => formatTime(row.sendTime)
+    },
+    {
+      key: 'failReason',
+      title: '失败原因',
+      align: 'center',
+      minWidth: 200,
+      ellipsis: { tooltip: true },
+      render: (row: MessageSendRecordDTO) => row.failReason || '-'
+    }
+  ]
+});
+
+// 挂载时加载概览统计
+onMounted(loadOverview);
 </script>
 
 <template>
-  <div class="h-full overflow-auto">
-    <NSpace vertical :size="16">
-      <!-- 概览统计卡片 -->
-      <NGrid :cols="4" :x-gap="16" :y-gap="16">
-        <NGridItem>
-          <NCard :bordered="false" class="card-wrapper">
-            <NStatistic label="发送总数" :value="overview?.totalRecords ?? 0">
-              <template #prefix><SvgIcon icon="mdi:email-multiple" /></template>
-            </NStatistic>
-          </NCard>
-        </NGridItem>
-        <NGridItem>
-          <NCard :bordered="false" class="card-wrapper">
-            <NStatistic label="成功数量" :value="overview?.successCount ?? 0">
-              <template #prefix><SvgIcon icon="mdi:check-circle" style="color: #18a058" /></template>
-            </NStatistic>
-          </NCard>
-        </NGridItem>
-        <NGridItem>
-          <NCard :bordered="false" class="card-wrapper">
-            <NStatistic label="失败数量" :value="overview?.failedCount ?? 0">
-              <template #prefix><SvgIcon icon="mdi:alert-circle" style="color: #d03050" /></template>
-            </NStatistic>
-          </NCard>
-        </NGridItem>
-        <NGridItem>
-          <NCard :bordered="false" class="card-wrapper">
-            <NStatistic label="成功率" :value="overview ? (overview.successRate * 100).toFixed(2) : '0.00'">
-              <template #prefix><SvgIcon icon="mdi:percent" style="color: #2080f0" /></template>
-              <template #suffix>%</template>
-            </NStatistic>
-          </NCard>
-        </NGridItem>
-      </NGrid>
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <!-- 概览统计卡片 -->
+    <NGrid :cols="4" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
+      <NGridItem span="12 m:6 l:3">
+        <NCard :bordered="false" size="small" class="card-wrapper">
+          <NStatistic label="发送总数" :value="overview?.totalRecords ?? 0">
+            <template #prefix>
+              <icon-mdi-email-multiple class="text-icon" />
+            </template>
+          </NStatistic>
+        </NCard>
+      </NGridItem>
+      <NGridItem span="12 m:6 l:3">
+        <NCard :bordered="false" size="small" class="card-wrapper">
+          <NStatistic label="成功数量" :value="overview?.successCount ?? 0">
+            <template #prefix>
+              <icon-mdi-check-circle class="text-icon" style="color: #18a058" />
+            </template>
+          </NStatistic>
+        </NCard>
+      </NGridItem>
+      <NGridItem span="12 m:6 l:3">
+        <NCard :bordered="false" size="small" class="card-wrapper">
+          <NStatistic label="失败数量" :value="overview?.failedCount ?? 0">
+            <template #prefix>
+              <icon-mdi-alert-circle class="text-icon" style="color: #d03050" />
+            </template>
+          </NStatistic>
+        </NCard>
+      </NGridItem>
+      <NGridItem span="12 m:6 l:3">
+        <NCard :bordered="false" size="small" class="card-wrapper">
+          <NStatistic label="成功率" :value="overview ? (overview.successRate * 100).toFixed(2) : '0.00'">
+            <template #prefix>
+              <icon-mdi-percent class="text-icon" style="color: #2080f0" />
+            </template>
+            <template #suffix>%</template>
+          </NStatistic>
+        </NCard>
+      </NGridItem>
+    </NGrid>
 
-      <!-- 搜索区 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <NForm label-placement="left" :show-feedback="false" inline>
-          <NFormItem label="消息ID">
-            <NInputNumber v-model:value="searchForm.messageId" placeholder="输入消息ID" clearable :show-button="false" style="width: 160px" />
-          </NFormItem>
-          <NFormItem label="用户ID">
-            <NInputNumber v-model:value="searchForm.userId" placeholder="输入用户ID" clearable :show-button="false" style="width: 160px" />
-          </NFormItem>
-          <NFormItem label="发送状态">
-            <NSelect
-              v-model:value="searchForm.sendStatus"
-              placeholder="全部"
-              clearable
-              :options="[
-                { label: '待发送', value: 0 },
-                { label: '发送中', value: 1 },
-                { label: '已发送', value: 2 },
-                { label: '失败', value: 3 }
-              ]"
-              style="width: 140px"
-            />
-          </NFormItem>
-          <NFormItem>
-            <NSpace>
-              <NButton type="primary" @click="handleSearch">
-                <template #icon><SvgIcon icon="mdi:magnify" /></template>
-                搜索
-              </NButton>
-              <NButton @click="handleReset">
-                <template #icon><SvgIcon icon="mdi:refresh" /></template>
-                重置
-              </NButton>
-            </NSpace>
-          </NFormItem>
-        </NForm>
-      </NCard>
-
-      <!-- 表格 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <NDataTable
-          :columns="columns"
-          :data="recordList"
-          :loading="loading"
-          size="small"
-          :row-key="row => row.recordGuid"
-          :scroll-x="1200"
-          remote
-          :pagination="{
-            page: page,
-            pageSize: pageSize,
-            itemCount: totalCount,
-            showSizePicker: true,
-            pageSizes: [20, 50, 100],
-            onChange: handlePageChange,
-            onUpdatePageSize: handlePageSizeChange
-          }"
-        />
-      </NCard>
-    </NSpace>
+    <LogSearch v-model:model="searchParams" @search="getDataByPage" />
+    <NCard title="发送记录" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header-extra>
+        <TableHeaderOperation v-model:columns="columnChecks" :loading="loading" @refresh="getData">
+          <template #default />
+        </TableHeaderOperation>
+      </template>
+      <NDataTable
+        :columns="columns"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="954"
+        :loading="loading"
+        remote
+        :row-key="row => row.recordGuid"
+        :pagination="mobilePagination"
+        class="sm:h-full"
+      />
+    </NCard>
   </div>
 </template>
 

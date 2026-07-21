@@ -87,6 +87,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "pro-naive_form_step": () => import("@/views/pro-naive/form/step/index.vue"),
   "pro-naive_table_remote": () => import("@/views/pro-naive/table/remote/index.vue"),
   "pro-naive_table_row-edit": () => import("@/views/pro-naive/table/row-edit/index.vue"),
+  recommend_list: () => import("@/views/recommend/list/index.vue"),
   scheme_list: () => import("@/views/scheme/list/index.vue"),
   scheme_stats: () => import("@/views/scheme/stats/index.vue"),
   system_alert: () => import("@/views/system/alert/index.vue"),

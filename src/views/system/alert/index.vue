@@ -1,280 +1,197 @@
-<script setup lang="ts">
-import { h, onMounted, ref } from 'vue';
-import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-import {
-  fetchSystemAlertSearch,
-  fetchResolveAlert,
-  fetchDeleteAlert,
-  type SystemAlertDTO
-} from '@/service/api/business';
+<script setup lang="tsx">
+import { ref } from 'vue';
+import { NButton, NPopconfirm, NTag } from 'naive-ui';
+import { fetchResolveAlert, fetchSystemAlertSearch } from '@/service/api/business';
+import type { SystemAlertDTO } from '@/service/api/business';
+import { useAppStore } from '@/store/modules/app';
+import { useNaivePaginatedTable } from '@/hooks/common/table';
+import AlertSearch from './modules/alert-search.vue';
 
 defineOptions({
   name: 'SystemAlert'
 });
 
-// 加载状态
-const loading = ref(false);
-const alertList = ref<SystemAlertDTO[]>([]);
-const page = ref(1);
-const pageSize = ref(20);
-const totalCount = ref(0);
+const appStore = useAppStore();
 
-// 搜索条件（isResolved 用数字 1/0，调用 API 时转为布尔）
-const searchForm = ref({
-  alertLevel: null as number | null,
-  alertType: '',
-  isResolved: null as number | null
+// ===================== 搜索条件 =====================
+
+type AlertSearchParams = {
+  page: number;
+  pageSize: number;
+  alertLevel?: number | null;
+  alertType?: string;
+  isResolved?: number | null;
+  dateRange: [number, number] | null;
+};
+
+const searchParams = ref<AlertSearchParams>({
+  page: 1,
+  pageSize: 10,
+  alertLevel: null,
+  alertType: undefined,
+  isResolved: null,
+  dateRange: null
 });
 
-// 告警级别映射：1=info, 2=warning, 3=error, 4=critical
+// ===================== 常量映射 =====================
+
+// 告警级别：1=一般, 2=重要, 3=紧急, 4=严重
 const alertLevelMap: Record<number, { label: string; type: NaiveUI.ThemeColor }> = {
-  1: { label: '提示', type: 'info' },
-  2: { label: '警告', type: 'warning' },
-  3: { label: '错误', type: 'error' },
+  1: { label: '一般', type: 'info' },
+  2: { label: '重要', type: 'warning' },
+  3: { label: '紧急', type: 'error' },
   4: { label: '严重', type: 'error' }
 };
 
-// 加载数据
-async function loadData() {
-  loading.value = true;
-  try {
-    const { data, error } = await fetchSystemAlertSearch({
-      page: page.value,
-      pageSize: pageSize.value,
-      alertLevel: searchForm.value.alertLevel ?? undefined,
-      alertType: searchForm.value.alertType || undefined,
-      isResolved: searchForm.value.isResolved === null ? undefined : searchForm.value.isResolved === 1
-    });
-    if (!error && data) {
-      alertList.value = data.items || [];
-      totalCount.value = data.totalCount || 0;
-    } else {
-      alertList.value = [];
-      totalCount.value = 0;
+// ===================== 工具函数 =====================
+
+/** 格式化时间 */
+function formatTime(time: string | null) {
+  if (!time) return '-';
+  return new Date(time).toLocaleString('zh-CN', { hour12: false });
+}
+
+/** 根据搜索条件构造告警搜索参数 */
+function buildSearchParams() {
+  const { alertLevel, alertType, isResolved } = searchParams.value;
+  return {
+    page: searchParams.value.page,
+    pageSize: searchParams.value.pageSize,
+    alertLevel: alertLevel ?? undefined,
+    alertType: alertType || undefined,
+    // dateRange 暂未由后端支持，保留 UI 字段待接口扩展
+    isResolved: isResolved === null ? undefined : isResolved === 1
+  };
+}
+
+// ===================== 分页表格 =====================
+
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination } = useNaivePaginatedTable({
+  api: () => fetchSystemAlertSearch(buildSearchParams()),
+  transform: response => {
+    const { data: respData, error } = response;
+    if (!error && respData) {
+      return {
+        data: respData.items || [],
+        pageNum: respData.page,
+        pageSize: respData.pageSize,
+        total: respData.totalCount
+      };
     }
-  } finally {
-    loading.value = false;
-  }
-}
-
-function handleSearch() {
-  page.value = 1;
-  loadData();
-}
-
-function handleReset() {
-  searchForm.value = { alertLevel: null, alertType: '', isResolved: null };
-  page.value = 1;
-  loadData();
-}
-
-function handlePageChange(p: number) {
-  page.value = p;
-  loadData();
-}
-
-function handlePageSizeChange(ps: number) {
-  pageSize.value = ps;
-  page.value = 1;
-  loadData();
-}
-
-// ===== 解决告警 =====
-async function handleResolve(row: SystemAlertDTO) {
-  const { data, error } = await fetchResolveAlert(row.alertId, {});
-  if (!error && data) {
-    window.$message?.success('告警已标记为解决');
-    loadData();
-  }
-}
-
-// ===== 删除告警 =====
-async function handleDelete(row: SystemAlertDTO) {
-  const { data, error } = await fetchDeleteAlert(row.alertId);
-  if (!error && data) {
-    window.$message?.success('告警已删除');
-    loadData();
-  }
-}
-
-// 列定义
-const columns: DataTableColumns<SystemAlertDTO> = [
-  {
-    key: 'alertLevel',
-    title: '告警级别',
-    align: 'center',
-    width: 100,
-    render: row => {
-      const item = alertLevelMap[row.alertLevel] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
-      return h(NTag, { type: item.type, size: 'small', bordered: false }, { default: () => item.label });
-    }
+    return { data: [], pageNum: 1, pageSize: 10, total: 0 };
   },
-  { key: 'alertType', title: '告警类型', align: 'center', width: 120 },
-  {
-    key: 'title',
-    title: '标题',
-    align: 'center',
-    minWidth: 160,
-    ellipsis: { tooltip: true }
+  onPaginationParamsChange: params => {
+    searchParams.value.page = params.page ?? 1;
+    searchParams.value.pageSize = params.pageSize ?? 10;
   },
-  {
-    key: 'message',
-    title: '内容',
-    align: 'center',
-    minWidth: 200,
-    ellipsis: { tooltip: true },
-    render: row => row.message || '-'
-  },
-  {
-    key: 'source',
-    title: '来源',
-    align: 'center',
-    width: 120,
-    render: row => row.source || '-'
-  },
-  {
-    key: 'isResolved',
-    title: '处理状态',
-    align: 'center',
-    width: 100,
-    render: row =>
-      h(
-        NTag,
-        { type: row.isResolved ? 'success' : 'error', size: 'small', bordered: false },
-        { default: () => (row.isResolved ? '已解决' : '待处理') }
+  columns: () => [
+    {
+      key: 'createTime',
+      title: '告警时间',
+      align: 'center',
+      width: 170,
+      render: (row: SystemAlertDTO) => formatTime(row.createTime)
+    },
+    {
+      key: 'alertLevel',
+      title: '告警级别',
+      align: 'center',
+      width: 100,
+      render: (row: SystemAlertDTO) => {
+        const item = alertLevelMap[row.alertLevel] || { label: '未知', type: 'default' as NaiveUI.ThemeColor };
+        return (
+          <NTag type={item.type} size="small" bordered={false}>
+            {item.label}
+          </NTag>
+        );
+      }
+    },
+    {
+      key: 'title',
+      title: '告警标题',
+      align: 'left',
+      minWidth: 160,
+      ellipsis: { tooltip: true }
+    },
+    {
+      key: 'message',
+      title: '告警内容',
+      align: 'left',
+      minWidth: 220,
+      ellipsis: { tooltip: true },
+      render: (row: SystemAlertDTO) => row.message || '-'
+    },
+    {
+      key: 'isResolved',
+      title: '状态',
+      align: 'center',
+      width: 100,
+      render: (row: SystemAlertDTO) => (
+        <NTag type={row.isResolved ? 'success' : 'warning'} size="small" bordered={false}>
+          {row.isResolved ? '已处理' : '未处理'}
+        </NTag>
       )
-  },
-  {
-    key: 'createTime',
-    title: '创建时间',
-    align: 'center',
-    width: 170,
-    render: row => (row.createTime ? new Date(row.createTime).toLocaleString('zh-CN') : '-')
-  },
-  {
-    key: 'resolvedTime',
-    title: '解决时间',
-    align: 'center',
-    width: 170,
-    render: row => (row.resolvedTime ? new Date(row.resolvedTime).toLocaleString('zh-CN') : '-')
-  },
-  {
-    key: 'operate',
-    title: '操作',
-    align: 'center',
-    width: 150,
-    fixed: 'right',
-    render: row =>
-      h(NSpace, { justify: 'center', size: 'small' }, {
-        default: () => [
-          h(
-            NButton,
-            {
-              size: 'small',
-              type: 'primary',
-              ghost: true,
-              disabled: row.isResolved,
-              onClick: () => handleResolve(row)
-            },
-            { default: () => '解决' }
-          ),
-          h(
-            NPopconfirm,
-            { onPositiveClick: () => handleDelete(row) },
-            {
-              trigger: () =>
-                h(NButton, { size: 'small', type: 'error', ghost: true }, { default: () => '删除' }),
-              default: () => `确认删除告警 ${row.title}？`
-            }
-          )
-        ]
-      })
-  }
-];
-
-onMounted(() => {
-  loadData();
+    },
+    {
+      key: 'operate',
+      title: '操作',
+      align: 'center',
+      width: 100,
+      fixed: 'right',
+      render: (row: SystemAlertDTO) =>
+        row.isResolved ? (
+          <NButton size="small" type="primary" ghost disabled>
+            已处理
+          </NButton>
+        ) : (
+          <NPopconfirm onPositiveClick={() => handleResolve(row)}>
+            {{
+              default: () => `确认将告警「${row.title}」标记为已处理？`,
+              trigger: () => (
+                <NButton size="small" type="primary" ghost>
+                  处理
+                </NButton>
+              )
+            }}
+          </NPopconfirm>
+        )
+    }
+  ]
 });
+
+// ===================== 操作（处理告警） =====================
+
+async function handleResolve(row: SystemAlertDTO) {
+  const { error } = await fetchResolveAlert(row.alertId, {});
+  if (!error) {
+    window.$message?.success('告警已标记为已处理');
+    await getData();
+  }
+}
 </script>
 
 <template>
-  <div class="h-full overflow-auto">
-    <NSpace vertical :size="16">
-      <!-- 搜索区 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <NForm label-placement="left" :show-feedback="false" inline>
-          <NFormItem label="告警级别">
-            <NSelect
-              v-model:value="searchForm.alertLevel"
-              placeholder="全部"
-              clearable
-              :options="[
-                { label: '提示', value: 1 },
-                { label: '警告', value: 2 },
-                { label: '错误', value: 3 },
-                { label: '严重', value: 4 }
-              ]"
-              style="width: 140px"
-            />
-          </NFormItem>
-          <NFormItem label="告警类型">
-            <NInput
-              v-model:value="searchForm.alertType"
-              placeholder="输入告警类型"
-              clearable
-              style="width: 180px"
-            />
-          </NFormItem>
-          <NFormItem label="处理状态">
-            <NSelect
-              v-model:value="searchForm.isResolved"
-              placeholder="全部"
-              clearable
-              :options="[
-                { label: '待解决', value: 1 },
-                { label: '已解决', value: 0 }
-              ]"
-              style="width: 140px"
-            />
-          </NFormItem>
-          <NFormItem>
-            <NSpace>
-              <NButton type="primary" @click="handleSearch">
-                <template #icon><SvgIcon icon="mdi:magnify" /></template>
-                搜索
-              </NButton>
-              <NButton @click="handleReset">
-                <template #icon><SvgIcon icon="mdi:refresh" /></template>
-                重置
-              </NButton>
-            </NSpace>
-          </NFormItem>
-        </NForm>
-      </NCard>
-
-      <!-- 告警表格 -->
-      <NCard title="系统告警" :bordered="false" class="card-wrapper">
-        <NDataTable
-          :columns="columns"
-          :data="alertList"
-          :loading="loading"
-          size="small"
-          :row-key="row => row.alertId"
-          :scroll-x="1200"
-          remote
-          :pagination="{
-            page: page,
-            pageSize: pageSize,
-            itemCount: totalCount,
-            showSizePicker: true,
-            pageSizes: [20, 50, 100],
-            onChange: handlePageChange,
-            onUpdatePageSize: handlePageSizeChange
-          }"
-        />
-      </NCard>
-    </NSpace>
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <AlertSearch v-model:model="searchParams" @search="getDataByPage" />
+    <NCard title="系统告警" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header-extra>
+        <TableHeaderOperation v-model:columns="columnChecks" :loading="loading" @refresh="getData">
+          <template #default />
+        </TableHeaderOperation>
+      </template>
+      <NDataTable
+        :columns="columns"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="1000"
+        :loading="loading"
+        remote
+        :row-key="row => row.alertId"
+        :pagination="mobilePagination"
+        class="sm:h-full"
+      />
+    </NCard>
   </div>
 </template>
 

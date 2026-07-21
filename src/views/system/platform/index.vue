@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { fetchPlatformInfo, type PlatformDTO } from '@/service/api/business';
 
 defineOptions({
-  name: 'system_platform'
+  name: 'SystemPlatform'
 });
 
 // 加载状态

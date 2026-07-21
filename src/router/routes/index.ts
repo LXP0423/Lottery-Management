@@ -7,8 +7,97 @@ import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
  * custom routes
  *
  * @link https://github.com/soybeanjs/elegant-router?tab=readme-ov-file#custom-route
+ *
+ * 系统参数的三级子菜单（8个分类），共用同一个组件 'view.system_param'，通过路由名区分分类
  */
-const customRoutes: CustomRoute[] = [];
+const paramCategories = [
+  { key: 'general', label: '通用设置', icon: 'mdi:cog-outline' },
+  { key: 'security', label: '安全与验证', icon: 'mdi:shield-account-outline' },
+  { key: 'bet', label: '投注与缩水', icon: 'mdi:filter-variant' },
+  { key: 'sport', label: '竞彩抓取', icon: 'mdi:soccer' },
+  { key: 'lottery_draw', label: '开奖抓取', icon: 'mdi:slot-machine-outline' },
+  { key: 'sign', label: '签到配置', icon: 'mdi:calendar-check' },
+  { key: 'integration', label: '第三方集成', icon: 'mdi:api' },
+  { key: 'recharge', label: '充值与支付', icon: 'mdi:credit-card-outline' },
+  { key: 'app_config', label: 'App端配置', icon: 'mdi:cellphone-cog' }
+] as const;
+
+const customRoutes: CustomRoute[] = [
+  {
+    name: 'system',
+    path: '/system',
+    component: 'layout.base',
+    meta: {
+      title: 'system',
+      i18nKey: 'route.system',
+      icon: 'mdi:cog-outline',
+      order: 10
+    },
+    redirect: { name: 'system_param_general' },
+    children: [
+      {
+        name: 'system_param',
+        path: '/system/param',
+        meta: {
+          title: 'system_param',
+          i18nKey: 'route.system_param',
+          icon: 'mdi:tune',
+          order: 4
+        },
+        redirect: { name: 'system_param_general' },
+        children: paramCategories.map(cat => ({
+          name: `system_param_${cat.key}`,
+          path: `/system/param/${cat.key}`,
+          // 所有分类子路由共用同一个组件，通过路由名区分分类
+          component: 'view.system_param',
+          meta: {
+            title: `system_param_${cat.key}`,
+            i18nKey: `route.system_param_${cat.key}` as never,
+            icon: cat.icon,
+            order: paramCategories.indexOf(cat) + 1
+          }
+        }))
+      },
+      // 保留其他 system 子路由
+      {
+        name: 'system_platform',
+        path: '/system/platform',
+        component: 'view.system_platform',
+        meta: { title: 'system_platform', i18nKey: 'route.system_platform', icon: 'mdi:domain', order: 1 }
+      },
+      {
+        name: 'system_version',
+        path: '/system/version',
+        component: 'view.system_version',
+        meta: { title: 'system_version', i18nKey: 'route.system_version', icon: 'mdi:cellphone-arrow-down', order: 2 }
+      },
+      {
+        name: 'system_maintenance',
+        path: '/system/maintenance',
+        component: 'view.system_maintenance',
+        meta: { title: 'system_maintenance', i18nKey: 'route.system_maintenance', icon: 'mdi:wrench-outline', order: 3 }
+      },
+      {
+        name: 'system_task',
+        path: '/system/task',
+        component: 'view.system_task',
+        meta: { title: 'system_task', i18nKey: 'route.system_task', icon: 'mdi:clock-outline', order: 5 }
+      },
+      {
+        name: 'system_alert',
+        path: '/system/alert',
+        component: 'view.system_alert',
+        meta: { title: 'system_alert', i18nKey: 'route.system_alert', icon: 'mdi:bell-alert-outline', order: 6 }
+      },
+      {
+        name: 'system_integration',
+        path: '/system/integration',
+        component: 'view.system_integration',
+        meta: { title: 'system_integration', i18nKey: 'route.system_integration', icon: 'mdi:puzzle-outline', order: 7 }
+      }
+    ]
+  }
+];
 
 /** 需要隐藏的示例路由前缀（示例代码保留在 views/_examples/ 供参考） */
 const hiddenRoutePrefixes = ['about', 'alova', 'function', 'plugin', 'pro-naive', 'multi-menu', 'user-center', 'manage', 'home'];
@@ -29,6 +118,12 @@ const routeMetaConfig: Record<string, { icon?: string; order?: number; children?
     children: {
       scheme_list: { icon: 'mdi:format-list-bulleted', order: 1 },
       scheme_stats: { icon: 'mdi:chart-line', order: 2 }
+    }
+  },
+  recommend: {
+    icon: 'mdi:robot-outline', order: 2,
+    children: {
+      recommend_list: { icon: 'mdi:format-list-bulleted', order: 1 }
     }
   },
   lottery: {
@@ -165,7 +260,14 @@ export function createStaticRoutes() {
 
   const filteredGeneratedRoutes = generatedRoutes.filter(item => {
     // 隐藏示例路由
-    return !hiddenRoutePrefixes.some(prefix => item.name === prefix || item.name.startsWith(`${prefix}_`));
+    if (hiddenRoutePrefixes.some(prefix => item.name === prefix || item.name.startsWith(`${prefix}_`))) {
+      return false;
+    }
+    // system 路由由 customRoutes 自定义（三级菜单：system_param 下 8 个分类子菜单）
+    if (item.name === 'system') {
+      return false;
+    }
+    return true;
   });
 
   // 应用图标和排序配置

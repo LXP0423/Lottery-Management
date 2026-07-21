@@ -1,249 +1,295 @@
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { h } from 'vue';
-import { NTag } from 'naive-ui';
-import {
-  fetchSystemSettings,
-  fetchUpdateSystemSetting,
-  type SystemSettingDTO
-} from '@/service/api/business';
+<script setup lang="tsx">
+import { ref } from 'vue';
+import { NButton, NTag } from 'naive-ui';
+import { fetchSystemSettings } from '@/service/api/business';
+import type { PaymentConfigRow } from '@/service/api/business';
+import type { SystemSettingDTO } from '@/service/api/business';
+import { useAppStore } from '@/store/modules/app';
+import { useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
+import PaymentOperateDrawer from './modules/payment-operate-drawer.vue';
+import PaymentSearch from './modules/payment-search.vue';
 
 defineOptions({
   name: 'FinancePayment'
 });
 
-// 加载状态
-const loading = ref(false);
-// 保存状态
-const saving = ref(false);
-// 支付相关系统设置列表
-const settings = ref<SystemSettingDTO[]>([]);
-// 编辑表单：settingId -> 当前编辑值
-const form = ref<Record<number, string | boolean>>({});
-// 原始值快照，用于判断哪些项被修改
-const original = ref<Record<number, string | boolean>>({});
+const appStore = useAppStore();
 
-// 值类型枚举（与后端约定）
-enum ValueType {
-  Text = 1, // 文本/字符串
-  Number = 2, // 数值
-  Boolean = 3, // 布尔（开关）
-  Secret = 4 // 密文（密码/密钥）
-}
+// ===================== 搜索条件 =====================
 
-// 判断是否为布尔类型
-function isBooleanType(item: SystemSettingDTO): boolean {
-  return item.valueType === ValueType.Boolean;
-}
+type PaymentSearchParams = {
+  payMethod?: string | null;
+  enabled?: number | null;
+};
 
-// 判断是否为密文类型
-function isSecretType(item: SystemSettingDTO): boolean {
-  return item.valueType === ValueType.Secret;
-}
-
-// 按子分类分组：以 settingKey 中下划线分隔的第一段作为分组依据
-// 例如 wechat_mch_id、wechat_app_id 归入 "微信支付" 组
-const groupedSettings = computed(() => {
-  const groups: Record<string, SystemSettingDTO[]> = {};
-  settings.value.forEach(item => {
-    const prefix = item.settingKey.split('_')[0] || '其他';
-    const groupLabel = subCategoryLabel(prefix);
-    if (!groups[groupLabel]) groups[groupLabel] = [];
-    groups[groupLabel].push(item);
-  });
-  // 排序
-  Object.values(groups).forEach(list => list.sort((a, b) => a.sortOrder - b.sortOrder));
-  return groups;
+const searchParams = ref<PaymentSearchParams>({
+  payMethod: null,
+  enabled: null
 });
 
-// 子分类映射为中文标签
-function subCategoryLabel(prefix: string): string {
-  const map: Record<string, string> = {
-    wechat: '微信支付',
-    alipay: '支付宝',
-    bank: '银行卡',
-    recharge: '充值比例',
-    payment: '通用支付',
-    system: '系统'
-  };
-  return map[prefix] || prefix;
+// ===================== 常量映射 =====================
+
+// 支付方式前缀映射（按 settingKey 第一段下划线分隔）
+const payMethodPrefixMap: Record<string, { label: string; type: NaiveUI.ThemeColor }> = {
+  wechat: { label: '微信支付', type: 'success' },
+  alipay: { label: '支付宝', type: 'info' },
+  bank: { label: '银行卡', type: 'primary' },
+  payment: { label: '通用支付', type: 'default' },
+  recharge: { label: '充值比例', type: 'warning' }
+};
+
+// ===================== 工具函数 =====================
+
+/** 解析 settingKey 前缀（wechat_mch_id → wechat） */
+function getPrefix(settingKey: string): string {
+  return settingKey.split('_')[0] || 'other';
 }
 
-// 加载支付相关设置
-async function loadData() {
+/** 根据前缀获取支付方式标签 */
+function getPayMethodLabel(prefix: string): string {
+  return payMethodPrefixMap[prefix]?.label || prefix;
+}
+
+/**
+ * 将 SystemSettingDTO 列表按前缀分组，派生为 PaymentConfigRow 列表。
+ * 每个支付方式分组聚合出一行：商户号/密钥/回调地址/是否启用。
+ */
+function deriveRows(settings: SystemSettingDTO[]): PaymentConfigRow[] {
+  const groupMap: Record<string, SystemSettingDTO[]> = {};
+  settings.forEach(item => {
+    const prefix = getPrefix(item.settingKey);
+    if (!groupMap[prefix]) groupMap[prefix] = [];
+    groupMap[prefix].push(item);
+  });
+
+  return Object.entries(groupMap).map(([prefix, list]) => {
+    // 按 sortOrder 排序便于稳定取值
+    const sorted = [...list].sort((a, b) => a.sortOrder - b.sortOrder);
+
+    const findValue = (keys: string[]): string => {
+      for (const k of keys) {
+        const found = sorted.find(s => s.settingKey.toLowerCase().includes(k));
+        if (found && found.settingValue) return found.settingValue;
+      }
+      return '-';
+    };
+
+    const merchantId = findValue(['mch_id', 'merchant_id', 'merchantid', 'app_id', 'appid']);
+    const secret = findValue(['secret', 'key', 'mch_key', 'private_key', 'privatekey']);
+    const callbackUrl = findValue(['callback', 'notify', 'notify_url', 'callback_url']);
+
+    // 是否启用：查找 *_enabled / enable 开关项
+    const enabledSetting = sorted.find(
+      s => s.settingKey.toLowerCase().includes('enabled') || s.settingKey.toLowerCase().includes('enable')
+    );
+    const enabled =
+      enabledSetting != null
+        ? enabledSetting.settingValue === 'true' || enabledSetting.settingValue === '1'
+        : true;
+
+    return {
+      rowId: prefix,
+      payMethod: getPayMethodLabel(prefix),
+      merchantId,
+      secret,
+      callbackUrl,
+      enabled,
+      settingIds: sorted.map(s => s.settingId)
+    };
+  });
+}
+
+/** 加密显示密钥（仅显示前后若干字符） */
+function maskSecret(secret: string): string {
+  if (!secret || secret === '-') return '-';
+  if (secret.length <= 8) return '******';
+  return `${secret.slice(0, 4)}****${secret.slice(-4)}`;
+}
+
+// ===================== 全量数据加载 =====================
+
+const allData = ref<PaymentConfigRow[]>([]);
+
+/** 模拟分页接口：将派生行按前端分页+筛选返回 */
+async function fetchPagedPayments() {
+  // 前端筛选
+  const filtered = allData.value.filter(item => {
+    if (searchParams.value.payMethod && item.rowId !== searchParams.value.payMethod) {
+      return false;
+    }
+    if (searchParams.value.enabled !== null) {
+      const targetEnabled = searchParams.value.enabled === 1;
+      if (item.enabled !== targetEnabled) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  return {
+    data: {
+      code: 200,
+      data: {
+        items: filtered,
+        page: 1,
+        pageSize: filtered.length,
+        totalCount: filtered.length,
+        totalPages: 1,
+        hasPreviousPage: false,
+        hasNextPage: false
+      },
+      error: null,
+      message: ''
+    },
+    error: null
+  } as any;
+}
+
+// ===================== 分页表格 =====================
+
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination } = useNaivePaginatedTable({
+  api: () => fetchPagedPayments(),
+  transform: (response: any) => {
+    const { data: respData, error } = response;
+    if (!error && respData) {
+      return {
+        data: respData.items || [],
+        pageNum: respData.page,
+        pageSize: respData.pageSize,
+        total: respData.totalCount
+      };
+    }
+    return { data: [], pageNum: 1, pageSize: 10, total: 0 };
+  },
+  columns: () => [
+    {
+      key: 'payMethod',
+      title: '支付方式',
+      align: 'center',
+      minWidth: 120,
+      render: (row: PaymentConfigRow) => {
+        const t = payMethodPrefixMap[row.rowId] || { label: row.payMethod, type: 'default' as NaiveUI.ThemeColor };
+        return (
+          <NTag type={t.type} size="small" bordered={false}>
+            {t.label}
+          </NTag>
+        );
+      }
+    },
+    {
+      key: 'merchantId',
+      title: '商户号',
+      align: 'center',
+      minWidth: 180,
+      ellipsis: { tooltip: true },
+      render: (row: PaymentConfigRow) => row.merchantId
+    },
+    {
+      key: 'secret',
+      title: '密钥',
+      align: 'center',
+      minWidth: 200,
+      ellipsis: { tooltip: true },
+      render: (row: PaymentConfigRow) => maskSecret(row.secret)
+    },
+    {
+      key: 'callbackUrl',
+      title: '回调地址',
+      align: 'center',
+      minWidth: 220,
+      ellipsis: { tooltip: true },
+      render: (row: PaymentConfigRow) => row.callbackUrl
+    },
+    {
+      key: 'enabled',
+      title: '是否启用',
+      align: 'center',
+      width: 100,
+      render: (row: PaymentConfigRow) => (
+        <NTag type={row.enabled ? 'success' : 'error'} size="small" bordered={false}>
+          {row.enabled ? '已启用' : '已禁用'}
+        </NTag>
+      )
+    },
+    {
+      key: 'operate',
+      title: '操作',
+      align: 'center',
+      width: 100,
+      fixed: 'right',
+      render: (row: PaymentConfigRow) => (
+        <NButton type="primary" ghost size="small" onClick={() => handleEdit(row.rowId)}>
+          编辑
+        </NButton>
+      )
+    }
+  ]
+});
+
+// ===================== 数据加载 =====================
+
+/** 加载全量系统设置并派生为支付配置行 */
+async function loadAllData() {
   loading.value = true;
   try {
-    const { data, error } = await fetchSystemSettings('recharge');
-    if (!error && data) {
-      settings.value = data || [];
+    const { data: respData, error } = await fetchSystemSettings('recharge');
+    if (!error && respData) {
+      allData.value = deriveRows(respData || []);
     } else {
-      settings.value = [];
+      allData.value = [];
     }
-    // 初始化表单与原始快照
-    const nextForm: Record<number, string | boolean> = {};
-    const nextOriginal: Record<number, string | boolean> = {};
-    settings.value.forEach(item => {
-      if (isBooleanType(item)) {
-        const boolVal = item.settingValue === 'true' || item.settingValue === '1';
-        nextForm[item.settingId] = boolVal;
-        nextOriginal[item.settingId] = boolVal;
-      } else {
-        nextForm[item.settingId] = item.settingValue;
-        nextOriginal[item.settingId] = item.settingValue;
-      }
-    });
-    form.value = nextForm;
-    original.value = nextOriginal;
   } finally {
     loading.value = false;
   }
+  await getData();
 }
 
-// 变更项（被修改的设置）
-const changedIds = computed<number[]>(() => {
-  return settings.value
-    .filter(item => {
-      const cur = form.value[item.settingId];
-      const old = original.value[item.settingId];
-      // 布尔类型统一转字符串比较
-      if (typeof cur === 'boolean' && typeof old === 'boolean') {
-        return String(cur) !== String(old);
-      }
-      return cur !== old;
-    })
-    .map(item => item.settingId);
-});
+// ===================== 操作（编辑） =====================
 
-// 是否有变更
-const hasChanges = computed(() => changedIds.value.length > 0);
+const { drawerVisible, operateType, editingData, handleEdit } = useTableOperate<PaymentConfigRow>(
+  data,
+  'rowId',
+  getData
+);
 
-// 保存：对每个变更项调用更新接口
-async function handleSave() {
-  if (!hasChanges.value) {
-    window.$message?.info('没有修改的内容');
-    return;
-  }
-  saving.value = true;
-  try {
-    // 并发更新所有变更项
-    const tasks = changedIds.value.map(id => {
-      const item = settings.value.find(s => s.settingId === id);
-      if (!item) return Promise.resolve();
-      const cur = form.value[id];
-      const valueStr =
-        typeof cur === 'boolean' ? (cur ? 'true' : 'false') : String(cur ?? '');
-      return fetchUpdateSystemSetting(id, { settingValue: valueStr });
-    });
-    const results = await Promise.all(tasks);
-    // 检查是否有错误 (request返回 { data, error } 或 null)
-    const failed = results.filter(r => r && typeof r === 'object' && 'error' in r && r.error);
-    if (failed.length > 0) {
-      window.$message?.error(`保存失败：${failed.length} 项`);
-    } else {
-      window.$message?.success(`保存成功，共更新 ${changedIds.value.length} 项`);
-      // 重新加载以同步最新值
-      await loadData();
-    }
-  } finally {
-    saving.value = false;
-  }
+// 提交后重新加载全量数据
+async function handleSubmitted() {
+  await loadAllData();
+  await getDataByPage();
 }
 
-// 重置为原始值
-function handleReset() {
-  form.value = { ...original.value };
-  window.$message?.info('已重置未保存的修改');
-}
-
-// 渲染布尔项的状态标签
-function renderBoolTag(val: boolean) {
-  return h(
-    NTag,
-    { type: val ? 'success' : 'default', size: 'small', bordered: false },
-    { default: () => (val ? '已启用' : '已禁用') }
-  );
-}
-
-onMounted(() => {
-  loadData();
-});
+// 初始化加载
+loadAllData();
 </script>
 
 <template>
-  <div class="h-full overflow-auto">
-    <NSpace vertical :size="16">
-      <!-- 顶部操作栏 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <NSpace align="center" justify="space-between">
-          <span class="text-16px font-bold">支付配置</span>
-          <NSpace :size="8">
-            <NButton @click="handleReset" :disabled="!hasChanges || loading || saving">
-              <template #icon><SvgIcon icon="mdi:reload" /></template>
-              重置
-            </NButton>
-            <NButton type="primary" :loading="saving" :disabled="loading" @click="handleSave">
-              <template #icon><SvgIcon icon="mdi:content-save" /></template>
-              保存
-              <span v-if="hasChanges" class="ml-4px">({{ changedIds.length }})</span>
-            </NButton>
-          </NSpace>
-        </NSpace>
-      </NCard>
-
-      <!-- 各支付配置项 -->
-      <NCard title="支付配置" :bordered="false" class="card-wrapper">
-        <NSpin :show="loading">
-          <div v-if="settings.length === 0 && !loading" style="padding: 24px; text-align: center; color: #999;">
-            暂无支付配置项
-          </div>
-          <template v-for="(list, groupName) in groupedSettings" :key="groupName">
-            <div class="mb-16px">
-              <div class="mb-8px text-15px font-bold text-primary">{{ groupName }}</div>
-              <NForm label-placement="left" :label-width="160" require-mark-placement="left">
-                <NFormItem
-                  v-for="item in list"
-                  :key="item.settingId"
-                  :label="item.settingName"
-                >
-                  <!-- 布尔类型：开关 -->
-                  <NSwitch
-                    v-if="isBooleanType(item)"
-                    v-model:value="form[item.settingId] as boolean"
-                  >
-                    <template #checked>启用</template>
-                    <template #unchecked>禁用</template>
-                  </NSwitch>
-                  <!-- 密文类型：密码框 -->
-                  <NInput
-                    v-else-if="isSecretType(item)"
-                    v-model:value="form[item.settingId] as string"
-                    type="password"
-                    show-password-on="click"
-                    placeholder="请输入"
-                    style="max-width: 480px;"
-                  />
-                  <!-- 文本类型：普通输入框 -->
-                  <NInput
-                    v-else
-                    v-model:value="form[item.settingId] as string"
-                    placeholder="请输入"
-                    style="max-width: 480px;"
-                  />
-                  <!-- 描述与变更标记 -->
-                  <div class="ml-12px flex items-center gap-8px">
-                    <component
-                      :is="renderBoolTag(isBooleanType(item) ? (form[item.settingId] as boolean) : false)"
-                      v-if="isBooleanType(item)"
-                    />
-                    <span v-if="item.description" class="text-12px op-60">{{ item.description }}</span>
-                  </div>
-                </NFormItem>
-              </NForm>
-            </div>
-          </template>
-        </NSpin>
-      </NCard>
-    </NSpace>
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <PaymentSearch v-model:model="searchParams" @search="getDataByPage" />
+    <NCard title="支付配置" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header-extra>
+        <TableHeaderOperation v-model:columns="columnChecks" :loading="loading" @refresh="loadAllData">
+          <template #default />
+        </TableHeaderOperation>
+      </template>
+      <NDataTable
+        :columns="columns"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="920"
+        :loading="loading"
+        remote
+        :row-key="row => row.rowId"
+        :pagination="mobilePagination"
+        class="sm:h-full"
+      />
+      <PaymentOperateDrawer
+        v-model:visible="drawerVisible"
+        :operate-type="operateType"
+        :row-data="editingData"
+        @submitted="handleSubmitted"
+      />
+    </NCard>
   </div>
 </template>
 

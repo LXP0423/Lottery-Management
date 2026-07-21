@@ -71,12 +71,88 @@ export interface SchemeDTO {
   drawTime: string | null;
 }
 
-/** 期号项 */
+/** 期号项（旧版精简结构，用于彩种页配置） */
 export interface IssueItemDTO {
   issueNo: string;
   drawNumber: string | null;
   drawStatus: number;
   drawTime: string;
+}
+
+/** 期号项（管理端完整结构） */
+export interface AdminIssueDTO {
+  issueId: number;
+  issueGuid: string;
+  lotteryId: number;
+  issueNo: string;
+  saleStartTime: string | null;
+  saleEndTime: string | null;
+  drawTime: string | null;
+  drawNumber: string | null;
+  drawStatus: number;
+  bonusStatus: number;
+  officialTotalSales: number | null;
+  officialTotalBonus: number | null;
+  officialJackpotAmount: number | null;
+  isCurrent: boolean;
+  isFinished: boolean;
+  drawRemark: string | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 期号分页搜索结果 */
+export interface PagedIssuesResult {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  items: AdminIssueDTO[];
+}
+
+/** 期号分页搜索参数 */
+export interface AdminIssueSearchParams {
+  page?: number;
+  pageSize?: number;
+  lotteryTypeId?: number;
+  issueNo?: string;
+  drawStatus?: number;
+  startDate?: string;
+  endDate?: string;
+  isCurrent?: boolean;
+}
+
+/** 新增期号请求体 */
+export interface AdminIssueCreateBody {
+  lotteryId: number;
+  issueNo: string;
+  issueName?: string;
+  saleStartTime?: string;
+  saleEndTime?: string;
+  drawTime?: string;
+  drawStatus?: number;
+  isCurrent?: boolean;
+  drawNumber?: string;
+  drawRemark?: string;
+}
+
+/** 编辑期号请求体 */
+export interface AdminIssueUpdateBody {
+  saleStartTime?: string;
+  saleEndTime?: string;
+  drawTime?: string;
+  drawStatus?: number;
+  bonusStatus?: number;
+  isCurrent?: boolean;
+  isFinished?: boolean;
+  drawNumber?: string;
+  drawRemark?: string;
+}
+
+/** 手动开奖请求体 */
+export interface AdminIssueDrawBody {
+  drawNumber: string;
+  drawRemark?: string;
 }
 
 /** 最新开奖 */
@@ -103,13 +179,14 @@ export interface MatchItem {
   leagueName: string;
   homeTeam: string;
   awayTeam: string;
+  matchDate: string | null;
   matchTime: string;
   matchStatus: string;
   sellStatus: string;
   goalLine: string;
   fullScore: string;
   halfScore: string;
-  odds: Record<string, { h: string; d: string; a: string; goalLine: string; poolStatus: string }>;
+  odds: Record<string, MatchOddsValue>;
 }
 
 /** 赛事列表响应 */
@@ -201,9 +278,10 @@ export function fetchUserSearch(params: {
   mobile?: string;
   email?: string;
   status?: number;
+  gender?: number;
   permissionLevel?: number;
-  startTime?: string;
-  endTime?: string;
+  startDate?: string;
+  endDate?: string;
 }) {
   return request<PagedResult<UserDTO>>({
     url: '/Users/search',
@@ -232,10 +310,112 @@ export function fetchSchemeSearch(data: {
   });
 }
 
+/** 智选方案 DTO (五层流水线生成的推荐方案) */
+export interface RecommendSchemeDTO {
+  recommendId: number;
+  recommendGuid: string;
+  lotteryTypeId: number;
+  issueNo: string;
+  tier: number;
+  tierName: string;
+  betCount: number;
+  price: number;
+  qualityScore: number | null;
+  status: number;
+  purchaseCount: number;
+  generateTime: string;
+}
+
+/** 智选方案详情 DTO (含号码包和依据卡片) */
+export interface RecommendSchemeDetailDTO extends RecommendSchemeDTO {
+  numbers: unknown;
+  evidence: unknown;
+  usedRuleIds: number[];
+}
+
+/** [后台] 分页查询智选方案 */
+export function fetchRecommendSchemesAdmin(params: {
+  page?: number;
+  pageSize?: number;
+  lotteryTypeId?: number;
+  issueNo?: string;
+  tier?: number;
+  status?: number;
+}) {
+  return request<PagedResult<RecommendSchemeDTO>>({
+    url: '/RecommendSchemes/admin/list',
+    method: 'get',
+    params
+  });
+}
+
+/** 获取智选方案详情 (含号码包) */
+export function fetchRecommendSchemeDetail(recommendId: number) {
+  return request<RecommendSchemeDetailDTO>({
+    url: `/RecommendSchemes/${recommendId}`,
+    method: 'get'
+  });
+}
+
+/** [后台] 手动触发五层流水线重新生成 */
+export function fetchRegenerateRecommendSchemes(lotteryTypeId?: number) {
+  const url = lotteryTypeId
+    ? `/RecommendSchemes/admin/regenerate?lotteryTypeId=${lotteryTypeId}`
+    : '/RecommendSchemes/admin/regenerate';
+  return request<{ jobId: string }>({
+    url,
+    method: 'post'
+  });
+}
+
 /** 获取彩种期号列表 */
 export function fetchLotteryIssues(lotteryTypeId: number) {
   return request<IssueItemDTO[]>({
     url: `/Lottery/issues/${lotteryTypeId}`
+  });
+}
+
+/** 管理端：分页搜索期号 */
+export function fetchAdminIssueSearch(data: AdminIssueSearchParams) {
+  return request<PagedIssuesResult>({
+    url: '/Lottery/admin/issues/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 管理端：手动开奖 */
+export function fetchAdminIssueDraw(issueId: number, data: AdminIssueDrawBody) {
+  return request<AdminIssueDTO>({
+    url: `/Lottery/admin/issues/${issueId}/draw`,
+    method: 'put',
+    data
+  });
+}
+
+/** 管理端：编辑期号 */
+export function fetchAdminIssueUpdate(issueId: number, data: AdminIssueUpdateBody) {
+  return request<AdminIssueDTO>({
+    url: `/Lottery/admin/issues/${issueId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 管理端：新增期号 */
+export function fetchAdminIssueCreate(data: AdminIssueCreateBody) {
+  return request<AdminIssueDTO>({
+    url: '/Lottery/admin/issues',
+    method: 'post',
+    data
+  });
+}
+
+/** 管理端：删除期号（仅未开奖可删） */
+export function fetchAdminIssueDelete(issueId: number) {
+  return request<boolean>({
+    url: `/Lottery/admin/issues/${issueId}`,
+    method: 'delete'
   });
 }
 
@@ -271,10 +451,206 @@ export function fetchBasketballMatches(date?: string) {
   });
 }
 
+// ===================== 赛事管理（admin） =====================
+
+/** 管理端赛事DTO */
+export interface AdminMatchDTO {
+  id: number;
+  matchId: number;
+  matchNum: string | null;
+  matchNumDate: string | null;
+  businessDate: string | null;
+  matchDate: string | null;
+  matchTime: string | null;
+  weekDay: string | null;
+  matchStatus: string | null;
+  sellStatus: string | null;
+  leagueId: number | null;
+  leagueName: string | null;
+  leagueShortName: string | null;
+  backColor: string | null;
+  homeTeamId: number | null;
+  homeTeam: string | null;
+  homeTeamShort: string | null;
+  awayTeamId: number | null;
+  awayTeam: string | null;
+  awayTeamShort: string | null;
+  goalLine: string | null;
+  fullScore: string | null;
+  halfScore: string | null;
+  remark: string | null;
+  isCancelled: boolean;
+  isDeleted: boolean;
+  createTime: string | null;
+  updateTime: string | null;
+  odds?: Record<string, MatchOddsValue> | null;
+}
+
+/** 赛事赔率值（含涨跌趋势） */
+export interface MatchOddsValue {
+  h: string | null;
+  d?: string | null;
+  a: string | null;
+  goalLine?: string | null;
+  hTrend?: number | null;
+  dTrend?: number | null;
+  aTrend?: number | null;
+  poolStatus?: string | null;
+  [key: string]: unknown;
+}
+
+/** 赔率变化历史项 */
+export interface OddsHistoryItem {
+  id: number;
+  matchId: number;
+  sportType: number;
+  poolCode: string;
+  fieldName: string;
+  oldValue: string | null;
+  newValue: string | null;
+  trend: number;
+  changeTime: string;
+}
+
+/** 赔率变化历史搜索参数 */
+export interface OddsHistoryParams {
+  matchId: number;
+  sportType: number;
+  page?: number;
+  pageSize?: number;
+}
+
+/** 赔率变化历史分页结果 */
+export interface PagedOddsHistoryResult {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  items: OddsHistoryItem[];
+}
+
+/** 管理端赛事分页结果 */
+export interface PagedAdminMatchesResult {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  items: AdminMatchDTO[];
+}
+
+/** 管理端赛事分页搜索参数 */
+export interface AdminMatchSearchParams {
+  page?: number;
+  pageSize?: number;
+  leagueName?: string;
+  teamName?: string;
+  sellStatus?: string;
+  matchStatus?: string;
+  startDate?: string;
+  endDate?: string;
+  defaultSelling?: boolean;
+}
+
+/** 管理端赛事编辑请求体 */
+export interface AdminMatchUpdateBody {
+  sellStatus?: string;
+  matchStatus?: string;
+  matchTime?: string;
+  matchDate?: string;
+  fullScore?: string;
+  halfScore?: string;
+  goalLine?: string;
+  remark?: string;
+}
+
+/** 管理端：足球赛事分页搜索 */
+export function fetchAdminFootballSearch(data: AdminMatchSearchParams) {
+  return request<PagedAdminMatchesResult>({
+    url: '/Matches/admin/football/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 管理端：篮球赛事分页搜索 */
+export function fetchAdminBasketballSearch(data: AdminMatchSearchParams) {
+  return request<PagedAdminMatchesResult>({
+    url: '/Matches/admin/basketball/search',
+    method: 'post',
+    data
+  });
+}
+
+/** 管理端：获取赔率变化历史 */
+export function fetchOddsHistory(params: OddsHistoryParams) {
+  return request<PagedOddsHistoryResult>({
+    url: '/Matches/admin/odds-history',
+    method: 'get',
+    params
+  });
+}
+
+/** 管理端：编辑足球赛事 */
+export function fetchAdminFootballUpdate(matchId: number, data: AdminMatchUpdateBody) {
+  return request<AdminMatchDTO>({
+    url: `/Matches/admin/football/${matchId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 管理端：编辑篮球赛事 */
+export function fetchAdminBasketballUpdate(matchId: number, data: AdminMatchUpdateBody) {
+  return request<AdminMatchDTO>({
+    url: `/Matches/admin/basketball/${matchId}`,
+    method: 'put',
+    data
+  });
+}
+
 /** 获取会员方案列表 */
 export function fetchMemberPlans() {
   return request<MemberPlanDTO[]>({
     url: '/Members/plans'
+  });
+}
+
+/** 会员方案创建/更新请求体 */
+export interface MemberPlanFormData {
+  planName: string;
+  planType: number;
+  memberType: number;
+  durationDays: number;
+  price: number;
+  discountRate: number;
+  benefits?: string | null;
+  planDescription?: string | null;
+  isActive: boolean;
+}
+
+/** 新增会员方案 */
+export function fetchCreateMemberPlan(data: MemberPlanFormData) {
+  return request<MemberPlanDTO>({
+    url: '/Members/plans',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新会员方案 */
+export function fetchUpdateMemberPlan(planId: number, data: MemberPlanFormData) {
+  return request<MemberPlanDTO>({
+    url: `/Members/plans/${planId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除会员方案 */
+export function fetchDeleteMemberPlan(planId: number) {
+  return request<boolean>({
+    url: `/Members/plans/${planId}`,
+    method: 'delete'
   });
 }
 
@@ -333,6 +709,26 @@ export interface UserDetailDTO extends UserDTO {
 export function fetchUserDetail(userGuid: string) {
   return request<UserDetailDTO>({
     url: `/Users/${userGuid}`
+  });
+}
+
+/** 更新用户资料 */
+export interface UserUpdateBody {
+  userName?: string;
+  nickname?: string;
+  realName?: string;
+  email?: string;
+  mobile?: string;
+  gender?: number;
+  avatar?: string;
+  permissionLevel?: number;
+}
+
+export function fetchUpdateUser(userGuid: string, data: UserUpdateBody) {
+  return request<UserDetailDTO>({
+    url: `/Users/${userGuid}`,
+    method: 'put',
+    data
   });
 }
 
@@ -457,6 +853,8 @@ export interface UserLevelDTO {
   levelNumber: number;
   minPoints: number;
   maxPoints: number | null;
+  icon: string | null;
+  color: string | null;
   benefits: string | null;
   isActive: boolean;
   sortOrder: number;
@@ -484,6 +882,8 @@ export interface UserLevelFormData {
   levelNumber: number;
   minPoints: number;
   maxPoints?: number | null;
+  icon?: string | null;
+  color?: string | null;
   benefits?: string | null;
   isActive: boolean;
   sortOrder: number;
@@ -575,6 +975,7 @@ export function fetchAdminAccountRecords(params: {
   userName?: string;
   tradeType?: number;
   businessType?: number;
+  tradeStatus?: number;
   startTime?: string;
   endTime?: string;
 }) {
@@ -671,6 +1072,40 @@ export function fetchDeleteSystemSetting(settingId: number) {
     url: `/SystemSettings/${settingId}`,
     method: 'delete'
   });
+}
+
+/** 按参数键获取系统设置详情 */
+export function fetchSystemSettingByKey(settingKey: string) {
+  return request<SystemSettingDTO>({
+    url: `/SystemSettings/key/${settingKey}`,
+    method: 'get'
+  });
+}
+
+/** 获取App端配置（公开接口，无需鉴权） */
+export function fetchAppConfig() {
+  return request<Record<string, string>>({
+    url: '/SystemSettings/app-config',
+    method: 'get'
+  });
+}
+
+/** 支付配置行（由 payment_ 前缀的系统设置派生） */
+export interface PaymentConfigRow {
+  /** 分组内的逻辑行ID（payment_index 形式） */
+  rowId: string;
+  /** 支付方式名称（按 settingKey 前缀分组） */
+  payMethod: string;
+  /** 商户号 */
+  merchantId: string;
+  /** 密钥 */
+  secret: string;
+  /** 回调地址 */
+  callbackUrl: string;
+  /** 是否启用 */
+  enabled: boolean;
+  /** 原始设置ID列表（用于保存时回写） */
+  settingIds: number[];
 }
 
 // ===================== 消息管理 =====================

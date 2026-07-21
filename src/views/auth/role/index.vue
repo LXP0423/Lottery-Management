@@ -1,116 +1,154 @@
-<script setup lang="ts">
-import { h } from 'vue';
-import { NTag } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+<script setup lang="tsx">
+import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NTag } from 'naive-ui';
+import { useAppStore } from '@/store/modules/app';
+import { useTableOperate } from '@/hooks/common/table';
+import { roleList } from './modules/shared';
+import type { RoleRecord } from './modules/shared';
+import RolePermissionDrawer from './modules/role-permission-drawer.vue';
+import RoleSearch from './modules/role-search.vue';
 
 defineOptions({
   name: 'AuthRole'
 });
 
-/** 权限等级记录 */
-interface PermissionLevelRecord {
-  level: number;
-  name: string;
-  capabilities: string;
-  tagType: NaiveUI.ThemeColor;
+const appStore = useAppStore();
+
+// ===================== 搜索条件 =====================
+
+type RoleSearchParams = {
+  roleName?: string;
+  roleCode?: string;
+  permissionLevel?: number | null;
+};
+
+const searchParams = ref<RoleSearchParams>({
+  roleName: undefined,
+  roleCode: undefined,
+  permissionLevel: null
+});
+
+// ===================== 工具函数 =====================
+
+/** 根据搜索条件过滤角色列表（前端过滤，静态数据） */
+function filterRoles(list: RoleRecord[]): RoleRecord[] {
+  const { roleName, roleCode, permissionLevel } = searchParams.value;
+  return list.filter(item => {
+    if (roleName && !item.roleName.includes(roleName)) return false;
+    if (roleCode && !item.roleCode.toLowerCase().includes(roleCode.toLowerCase())) return false;
+    if (permissionLevel !== null && item.permissionLevel !== permissionLevel) return false;
+    return true;
+  });
 }
 
-// 静态权限等级数据（无 API 调用）
-const permissionLevels: PermissionLevelRecord[] = [
-  {
-    level: 1,
-    name: '普通用户',
-    capabilities: '基础选号、缩水、查看公开方案',
-    tagType: 'default'
-  },
-  {
-    level: 2,
-    name: 'VIP',
-    capabilities: '高级缩水、跟单、历史记录',
-    tagType: 'info'
-  },
-  {
-    level: 3,
-    name: '店长',
-    capabilities: '门店管理、佣金提成',
-    tagType: 'success'
-  },
-  {
-    level: 4,
-    name: '代理',
-    capabilities: '下级管理、推广统计',
-    tagType: 'warning'
-  },
-  {
-    level: 5,
-    name: '管理员',
-    capabilities: '后台管理、用户管理、方案审核',
-    tagType: 'error'
-  },
-  {
-    level: 6,
-    name: '超级管理员',
-    capabilities: '全部权限、系统设置、管理员管理',
-    tagType: 'error'
-  }
-];
+// 过滤后的角色列表
+const filteredList = computed(() => filterRoles(roleList));
 
-const columns: DataTableColumns<PermissionLevelRecord> = [
-  {
-    key: 'level',
-    title: '权限等级',
-    align: 'center',
-    width: 100,
-    render: row => `Lv.${row.level}`
+// 前端分页（静态数据）
+const pagination = reactive({
+  page: 1,
+  pageSize: 10,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50],
+  itemCount: filteredList.value.length,
+  prefix: ({ itemCount }: { itemCount?: number }) => `共 ${itemCount ?? 0} 条`,
+  onUpdatePage: (p: number) => {
+    pagination.page = p;
   },
+  onUpdatePageSize: (ps: number) => {
+    pagination.pageSize = ps;
+    pagination.page = 1;
+  }
+});
+
+// 过滤结果变化时同步总数并回到首页
+watch(filteredList, val => {
+  pagination.itemCount = val.length;
+  pagination.page = 1;
+});
+
+// ===================== 列定义 =====================
+
+const columns = computed<NaiveUI.TableColumn<RoleRecord>[]>(() => [
   {
-    key: 'name',
+    key: 'roleName',
     title: '角色名称',
     align: 'center',
-    width: 140,
-    render: row => {
-      return h(
-        NTag,
-        { type: row.tagType, size: 'small', bordered: false },
-        { default: () => row.name }
-      );
-    }
+    minWidth: 120,
+    render: (row: RoleRecord) => (
+      <NTag type={row.tagType} size="small" bordered={false}>
+        {row.roleName}
+      </NTag>
+    )
   },
   {
-    key: 'capabilities',
-    title: '权限说明',
+    key: 'roleCode',
+    title: '角色代码',
+    align: 'center',
+    width: 160,
+    render: (row: RoleRecord) => row.roleCode
+  },
+  {
+    key: 'permissionLevel',
+    title: '权限级别',
+    align: 'center',
+    width: 110,
+    render: (row: RoleRecord) => `Lv.${row.permissionLevel}`
+  },
+  {
+    key: 'description',
+    title: '描述',
     align: 'left',
-    minWidth: 300,
-    ellipsis: { tooltip: true }
+    minWidth: 240,
+    ellipsis: { tooltip: true },
+    render: (row: RoleRecord) => row.description
+  },
+  {
+    key: 'operate',
+    title: '操作',
+    align: 'center',
+    width: 110,
+    fixed: 'right',
+    render: (row: RoleRecord) => (
+      <NButton size="small" type="primary" ghost onClick={() => handleView(row.id)}>
+        查看权限
+      </NButton>
+    )
   }
-];
+]);
+
+// ===================== 操作（查看权限） =====================
+
+// 静态数据使用 ref 包裹，复用 useTableOperate 的 handleEdit 打开权限详情抽屉
+const tableData = ref<RoleRecord[]>([...roleList]);
+const { drawerVisible, editingData, handleEdit: handleView } = useTableOperate<RoleRecord>(
+  tableData,
+  'id',
+  async () => {}
+);
 </script>
 
 <template>
-  <div class="h-full overflow-auto">
-    <NSpace vertical :size="16">
-      <!-- 说明卡片 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <NDescriptions :column="1" label-placement="left" bordered>
-          <NDescriptionsItem label="系统说明">
-            本系统采用基于权限等级的访问控制（共 6 级），非完整 RBAC 角色/资源模型。用户权限等级通过
-            <NText strong>permissionLevel</NText> 字段标识，数值越大权限越高。下表展示各等级名称及对应能力。
-          </NDescriptionsItem>
-        </NDescriptions>
-      </NCard>
-
-      <!-- 权限等级列表 -->
-      <NCard :bordered="false" class="card-wrapper">
-        <NDataTable
-          :columns="columns"
-          :data="permissionLevels"
-          size="small"
-          :row-key="row => row.level"
-          :scroll-x="600"
-          :pagination="false"
-        />
-      </NCard>
-    </NSpace>
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <RoleSearch v-model:model="searchParams" @search="pagination.page = 1" />
+    <NCard title="角色权限" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header-extra>
+        <TableHeaderOperation :loading="false" @refresh="() => (pagination.page = 1)">
+          <template #default />
+        </TableHeaderOperation>
+      </template>
+      <NDataTable
+        :columns="columns"
+        :data="filteredList"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="800"
+        :row-key="(row: RoleRecord) => row.id"
+        :pagination="pagination"
+        class="sm:h-full"
+      />
+      <RolePermissionDrawer v-model:visible="drawerVisible" :row-data="editingData" />
+    </NCard>
   </div>
 </template>
 

@@ -127,7 +127,7 @@ onMounted(() => {
         <NSpace align="center" justify="space-between">
           <span class="text-16px font-bold">第三方集成配置</span>
           <NSpace :size="8">
-            <NButton @click="handleReset" :disabled="!hasChanges || loading || saving">
+            <NButton :disabled="!hasChanges || loading || saving" @click="handleReset">
               <template #icon><SvgIcon icon="mdi:reload" /></template>
               重置
             </NButton>

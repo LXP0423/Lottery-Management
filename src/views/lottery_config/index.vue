@@ -2,7 +2,7 @@
 import { NCard, NEmpty, NSpace } from 'naive-ui';
 
 defineOptions({
-  name: 'lottery_config'
+  name: 'LotteryConfig'
 });
 </script>
 

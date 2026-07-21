@@ -1,12 +1,15 @@
-<script setup lang="ts">
-import { h, ref } from 'vue';
-import { NTag } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+<script setup lang="tsx">
+import { computed, reactive, ref } from 'vue';
+import { NButton, NSpace, NTag } from 'naive-ui';
+import { useAppStore } from '@/store/modules/app';
 
 defineOptions({
   name: 'SystemTask'
 });
 
+const appStore = useAppStore();
+
+/** 定时任务记录 */
 interface TaskRecord {
   id: number;
   jobName: string;
@@ -17,7 +20,7 @@ interface TaskRecord {
   nextExecution: string;
 }
 
-// 已知定时任务列表（Hangfire 注册的后台任务）
+// 已知定时任务列表（Hangfire 注册的后台任务，无管理 API，前端硬编码展示）
 const tableData = ref<TaskRecord[]>([
   {
     id: 1,
@@ -93,54 +96,131 @@ const tableData = ref<TaskRecord[]>([
   }
 ]);
 
-const pagination = ref({
+// 运行中的任务数
+const runningCount = computed(() => tableData.value.filter(item => item.status === 'running').length);
+
+// ===================== 前端分页 =====================
+
+const pagination = reactive({
   page: 1,
   pageSize: 10,
-  itemCount: tableData.value.length,
   showSizePicker: true,
   pageSizes: [10, 20, 50],
-  prefix: ({ itemCount }: { itemCount?: number }) => `共 ${itemCount} 条`
+  itemCount: tableData.value.length,
+  prefix: ({ itemCount }: { itemCount?: number }) => `共 ${itemCount ?? 0} 条`,
+  onUpdatePage: (p: number) => {
+    pagination.page = p;
+  },
+  onUpdatePageSize: (ps: number) => {
+    pagination.pageSize = ps;
+    pagination.page = 1;
+  }
 });
 
-const columns: DataTableColumns<TaskRecord> = [
-  { key: 'jobName', title: '任务名称', align: 'center', minWidth: 140 },
-  { key: 'cronExpression', title: 'Cron表达式', align: 'center', width: 140 },
-  { key: 'description', title: '描述', align: 'center', minWidth: 240, ellipsis: { tooltip: true } },
+// ===================== 列定义 =====================
+
+const columns = computed<NaiveUI.TableColumn<TaskRecord>[]>(() => [
+  {
+    key: 'jobName',
+    title: '任务名称',
+    align: 'center',
+    minWidth: 140,
+    render: (row: TaskRecord) => row.jobName
+  },
+  {
+    key: 'cronExpression',
+    title: 'Cron表达式',
+    align: 'center',
+    width: 140,
+    render: (row: TaskRecord) => <code class="text-primary">{row.cronExpression}</code>
+  },
+  {
+    key: 'nextExecution',
+    title: '下次执行时间',
+    align: 'center',
+    width: 170,
+    render: (row: TaskRecord) => row.nextExecution || '-'
+  },
+  {
+    key: 'lastExecution',
+    title: '上次执行时间',
+    align: 'center',
+    width: 170,
+    render: (row: TaskRecord) => row.lastExecution || '-'
+  },
   {
     key: 'status',
     title: '状态',
     align: 'center',
     width: 100,
-    render: row =>
-      h(
-        NTag,
-        { type: row.status === 'running' ? 'success' : 'warning', size: 'small', bordered: false },
-        { default: () => (row.status === 'running' ? '运行中' : '已暂停') }
-      )
+    render: (row: TaskRecord) => (
+      <NTag type={row.status === 'running' ? 'success' : 'warning'} size="small" bordered={false}>
+        {row.status === 'running' ? '运行中' : '暂停'}
+      </NTag>
+    )
   },
-  { key: 'lastExecution', title: '上次执行', align: 'center', width: 170 },
-  { key: 'nextExecution', title: '下次执行', align: 'center', width: 170 }
-];
+  {
+    key: 'operate',
+    title: '操作',
+    align: 'center',
+    width: 200,
+    fixed: 'right',
+    render: (row: TaskRecord) => (
+      <NSpace justify="center" size="small">
+        {row.status === 'running' ? (
+          <NButton size="small" type="warning" ghost onClick={() => toggleStatus(row)}>
+            暂停
+          </NButton>
+        ) : (
+          <NButton size="small" type="primary" ghost onClick={() => toggleStatus(row)}>
+            恢复
+          </NButton>
+        )}
+        <NButton size="small" type="info" ghost onClick={() => executeNow(row)}>
+          立即执行
+        </NButton>
+      </NSpace>
+    )
+  }
+]);
+
+// ===================== 操作 =====================
+
+/** 切换任务状态（仅前端模拟，无后端 API） */
+function toggleStatus(row: TaskRecord) {
+  const target = tableData.value.find(item => item.id === row.id);
+  if (target) {
+    target.status = target.status === 'running' ? 'paused' : 'running';
+    window.$message?.success(`${target.jobName} 已${target.status === 'running' ? '恢复' : '暂停'}`);
+  }
+}
+
+/** 立即执行（仅前端提示，无后端 API） */
+function executeNow(row: TaskRecord) {
+  window.$message?.success(`已触发任务「${row.jobName}」立即执行`);
+}
 </script>
 
 <template>
-  <div class="h-full overflow-auto">
-    <NSpace vertical :size="16">
-      <!-- 任务表格 -->
-      <NCard title="定时任务" :bordered="false" class="card-wrapper">
-        <template #header-extra>
-          <NTag type="info" :bordered="false">共 {{ tableData.length }} 个任务</NTag>
-        </template>
-        <NDataTable
-          :columns="columns"
-          :data="tableData"
-          :pagination="pagination"
-          :bordered="false"
-          size="small"
-          :scroll-x="1000"
-        />
-      </NCard>
-    </NSpace>
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <NCard title="定时任务" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header-extra>
+        <NSpace align="center" size="small">
+          <NTag type="success" :bordered="false">运行中 {{ runningCount }}</NTag>
+          <NTag type="warning" :bordered="false">暂停 {{ tableData.length - runningCount }}</NTag>
+        </NSpace>
+      </template>
+      <NDataTable
+        :columns="columns"
+        :data="tableData"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="1000"
+        :row-key="row => row.id"
+        :pagination="pagination"
+        class="sm:h-full"
+      />
+    </NCard>
   </div>
 </template>
 

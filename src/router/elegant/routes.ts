@@ -986,6 +986,26 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'recommend',
+    path: '/recommend',
+    component: 'layout.base',
+    meta: {
+      title: 'recommend',
+      i18nKey: 'route.recommend'
+    },
+    children: [
+      {
+        name: 'recommend_list',
+        path: '/recommend/list',
+        component: 'view.recommend_list',
+        meta: {
+          title: 'recommend_list',
+          i18nKey: 'route.recommend_list'
+        }
+      }
+    ]
+  },
+  {
     name: 'scheme',
     path: '/scheme',
     component: 'layout.base',

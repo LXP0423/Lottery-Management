@@ -70,6 +70,7 @@ declare module "@elegant-router/types" {
     "lottery_config": "/lottery/config";
     "lottery_config_draw": "/lottery/config/draw";
     "lottery_config_issue": "/lottery/config/issue";
+    "lottery_config_lottery-type": "/lottery/config/lottery-type";
     "manage": "/manage";
     "manage_menu": "/manage/menu";
     "manage_role": "/manage/role";
@@ -266,6 +267,7 @@ declare module "@elegant-router/types" {
     | "lottery_config_draw"
     | "lottery_config"
     | "lottery_config_issue"
+    | "lottery_config_lottery-type"
     | "manage_menu"
     | "manage_role"
     | "manage_user-detail"

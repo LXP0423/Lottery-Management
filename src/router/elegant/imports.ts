@@ -47,6 +47,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   lottery_config_draw: () => import("@/views/lottery_config/draw/index.vue"),
   lottery_config: () => import("@/views/lottery_config/index.vue"),
   lottery_config_issue: () => import("@/views/lottery_config/issue/index.vue"),
+  "lottery_config_lottery-type": () => import("@/views/lottery_config/lottery-type/index.vue"),
   manage_menu: () => import("@/views/manage/menu/index.vue"),
   manage_role: () => import("@/views/manage/role/index.vue"),
   "manage_user-detail": () => import("@/views/manage/user-detail/[id].vue"),

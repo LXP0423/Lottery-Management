@@ -239,6 +239,7 @@ const local: App.I18n.Schema = {
     scheme_stats: 'Scheme Statistics',
     lottery: 'Lottery Management',
     lottery_config: 'Lottery Config',
+    'lottery_config_lottery-type': 'Lottery Types',
     lottery_config_issue: 'Issue Management',
     lottery_config_draw: 'Draw Records',
     match: 'Match Management',

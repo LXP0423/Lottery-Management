@@ -404,6 +404,15 @@ export const generatedRoutes: GeneratedRoute[] = [
               title: 'lottery_config_issue',
               i18nKey: 'route.lottery_config_issue'
             }
+          },
+          {
+            name: 'lottery_config_lottery-type',
+            path: '/lottery/config/lottery-type',
+            component: 'view.lottery_config_lottery-type',
+            meta: {
+              title: 'lottery_config_lottery-type',
+              i18nKey: 'route.lottery_config_lottery-type'
+            }
           }
         ]
       }

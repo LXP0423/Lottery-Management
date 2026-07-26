@@ -1669,3 +1669,74 @@ export function fetchBehaviorLogs(params: {
     params
   });
 }
+
+// ===================== 彩种管理 =====================
+
+/** 彩种详情DTO（含规则） */
+export interface LotteryTypeDTO {
+  lotteryId: number;
+  lotteryCode: string;
+  lotteryName: string;
+  lotteryCategory: number;
+  lotteryCategoryName: string;
+  description: string | null;
+  iconUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  isHot: boolean;
+  saleStartTime: string | null;
+  saleEndTime: string | null;
+  drawFrequency: number;
+  drawFrequencyName: string;
+  drawTime: string | null;
+  rules: string | null;
+  officialRules: string | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 彩种新增/编辑请求体（不含主键 lotteryId 和业务唯一键 lotteryCode） */
+export interface LotteryTypeUpdateBody {
+  lotteryName: string;
+  lotteryCategory: number;
+  description?: string | null;
+  iconUrl?: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  isHot: boolean;
+  saleStartTime?: string | null;
+  saleEndTime?: string | null;
+  drawFrequency: number;
+  drawTime?: string | null;
+  rules?: string | null;
+  officialRules?: string | null;
+}
+
+/** 获取彩种列表 */
+export function fetchLotteryTypeList(category?: number, isActive?: boolean) {
+  return request<LotteryTypeDTO[]>({
+    url: '/LotteryTypes',
+    method: 'get',
+    params: { category, isActive }
+  });
+}
+
+/** 获取彩种详情 */
+export function fetchLotteryTypeDetail(id: number) {
+  return request<LotteryTypeDTO>({ url: `/LotteryTypes/${id}`, method: 'get' });
+}
+
+/** 新增彩种（code 为业务唯一键，走 query 参数） */
+export function fetchLotteryTypeCreate(code: string, data: LotteryTypeUpdateBody) {
+  return request<LotteryTypeDTO>({
+    url: '/LotteryTypes',
+    method: 'post',
+    params: { code },
+    data
+  });
+}
+
+/** 编辑彩种 */
+export function fetchLotteryTypeUpdate(id: number, data: LotteryTypeUpdateBody) {
+  return request<LotteryTypeDTO>({ url: `/LotteryTypes/${id}`, method: 'put', data });
+}

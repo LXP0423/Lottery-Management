@@ -237,6 +237,7 @@ const local: App.I18n.Schema = {
     recommend_list: '智选方案列表',
     lottery: '彩种管理',
     lottery_config: '彩种配置',
+    'lottery_config_lottery-type': '彩种管理',
     lottery_config_issue: '期号管理',
     lottery_config_draw: '开奖记录',
     match: '赛事管理',

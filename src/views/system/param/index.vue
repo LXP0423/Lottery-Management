@@ -34,6 +34,7 @@ const categoryMap: Record<string, { label: string; type: NaiveUI.ThemeColor }> =
   security: { label: '安全与验证', type: 'error' },
   bet: { label: '投注与缩水', type: 'primary' },
   sport: { label: '竞彩抓取', type: 'info' },
+  sport_recommend: { label: '竞彩推荐', type: 'warning' },
   lottery_draw: { label: '开奖抓取', type: 'warning' },
   sign: { label: '签到配置', type: 'success' },
   integration: { label: '第三方集成', type: 'error' },

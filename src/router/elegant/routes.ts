@@ -557,6 +557,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'member_pricing',
+        path: '/member/pricing',
+        component: 'view.member_pricing',
+        meta: {
+          title: 'member_pricing',
+          i18nKey: 'route.member_pricing'
+        }
+      },
+      {
         name: 'member_user',
         path: '/member/user',
         component: 'view.member_user',

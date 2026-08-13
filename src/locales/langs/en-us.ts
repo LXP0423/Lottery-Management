@@ -249,6 +249,7 @@ const local: App.I18n.Schema = {
     match_datasource: 'Data Source',
     member: 'Member Management',
     member_plan: 'Member Packages',
+    member_pricing: 'Pricing Models',
     member_user: 'User Members',
     member_order: 'Order Management',
     finance: 'Finance Management',

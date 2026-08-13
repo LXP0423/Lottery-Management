@@ -15,6 +15,7 @@ const paramCategories = [
   { key: 'security', label: '安全与验证', icon: 'mdi:shield-account-outline' },
   { key: 'bet', label: '投注与缩水', icon: 'mdi:filter-variant' },
   { key: 'sport', label: '竞彩抓取', icon: 'mdi:soccer' },
+  { key: 'sport_recommend', label: '竞彩推荐', icon: 'mdi:star-circle-outline' },
   { key: 'lottery_draw', label: '开奖抓取', icon: 'mdi:slot-machine-outline' },
   { key: 'sign', label: '签到配置', icon: 'mdi:calendar-check' },
   { key: 'integration', label: '第三方集成', icon: 'mdi:api' },
@@ -151,8 +152,9 @@ const routeMetaConfig: Record<string, { icon?: string; order?: number; children?
     icon: 'mdi:crown-outline', order: 6,
     children: {
       member_plan: { icon: 'mdi:card-multiple-outline', order: 1 },
-      member_user: { icon: 'mdi:account-star-outline', order: 2 },
-      member_order: { icon: 'mdi:receipt-text-outline', order: 3 }
+      member_pricing: { icon: 'mdi:price-switch', order: 2 },
+      member_user: { icon: 'mdi:account-star-outline', order: 3 },
+      member_order: { icon: 'mdi:receipt-text-outline', order: 4 }
     }
   },
   finance: {

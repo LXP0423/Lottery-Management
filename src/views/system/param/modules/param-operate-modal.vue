@@ -81,6 +81,7 @@ const categoryOptions = [
   { label: '安全与验证', value: 'security' },
   { label: '投注与缩水', value: 'bet' },
   { label: '竞彩抓取', value: 'sport' },
+  { label: '竞彩推荐', value: 'sport_recommend' },
   { label: '开奖抓取', value: 'lottery_draw' },
   { label: '签到配置', value: 'sign' },
   { label: '第三方集成', value: 'integration' },

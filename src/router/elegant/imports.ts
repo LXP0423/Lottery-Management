@@ -58,6 +58,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   match_odds: () => import("@/views/match/odds/index.vue"),
   member_order: () => import("@/views/member/order/index.vue"),
   member_plan: () => import("@/views/member/plan/index.vue"),
+  member_pricing: () => import("@/views/member/pricing/index.vue"),
   member_user: () => import("@/views/member/user/index.vue"),
   message_inbox: () => import("@/views/message/inbox/index.vue"),
   message_log: () => import("@/views/message/log/index.vue"),

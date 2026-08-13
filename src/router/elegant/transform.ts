@@ -230,6 +230,7 @@ const routeMap: RouteMap = {
   "member": "/member",
   "member_order": "/member/order",
   "member_plan": "/member/plan",
+  "member_pricing": "/member/pricing",
   "member_user": "/member/user",
   "message": "/message",
   "message_inbox": "/message/inbox",

@@ -213,6 +213,11 @@ export interface MemberPlanDTO {
   isActive: boolean;
   soldCount: number;
   createTime: string;
+  planCategory: string | null;
+  coverageLotteryIds: string | null;
+  discountMode: string | null;
+  discountConfig: string | null;
+  sortOrder: number;
 }
 
 /** 平台信息 */
@@ -629,6 +634,11 @@ export interface MemberPlanFormData {
   benefits?: string | null;
   planDescription?: string | null;
   isActive: boolean;
+  planCategory?: string | null;
+  coverageLotteryIds?: string | null;
+  discountMode?: string | null;
+  discountConfig?: string | null;
+  sortOrder?: number;
 }
 
 /** 新增会员方案 */
@@ -653,6 +663,74 @@ export function fetchUpdateMemberPlan(planId: number, data: MemberPlanFormData) 
 export function fetchDeleteMemberPlan(planId: number) {
   return request<boolean>({
     url: `/Members/plans/${planId}`,
+    method: 'delete'
+  });
+}
+
+// ===== 定价模型 =====
+
+export interface PricingModelDTO {
+  modelId: number;
+  modelGuid?: string;
+  modelName: string;
+  memberCategory: string;
+  scope: string;
+  pricingMode: string;
+  coverageLotteryIds: string | null;
+  unitPrices: string | null;
+  discountConfig: string | null;
+  periodMultipliers: string | null;
+  fixedPrices: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  createTime?: string;
+  updateTime?: string;
+}
+
+export interface PricingModelFormData {
+  modelName: string;
+  memberCategory: string;
+  scope: string;
+  pricingMode: string;
+  coverageLotteryIds?: string | null;
+  unitPrices?: string | null;
+  discountConfig?: string | null;
+  periodMultipliers?: string | null;
+  fixedPrices?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+/** 获取定价模型列表(后台, 含停用) */
+export function fetchPricingModels() {
+  return request<PricingModelDTO[]>({
+    url: '/Members/admin/pricing-models',
+    method: 'get'
+  });
+}
+
+/** 新增定价模型 */
+export function fetchCreatePricingModel(data: PricingModelFormData) {
+  return request<PricingModelDTO>({
+    url: '/Members/admin/pricing-models',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新定价模型 */
+export function fetchUpdatePricingModel(modelId: number, data: PricingModelFormData) {
+  return request<PricingModelDTO>({
+    url: `/Members/admin/pricing-models/${modelId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除定价模型 */
+export function fetchDeletePricingModel(modelId: number) {
+  return request<boolean>({
+    url: `/Members/admin/pricing-models/${modelId}`,
     method: 'delete'
   });
 }

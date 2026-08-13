@@ -114,6 +114,18 @@ async function handleSubmitted() {
 const columns = computed<NaiveUI.TableColumn<MemberPlanDTO>[]>(() => [
   { key: 'planName', title: '套餐名称', align: 'center', minWidth: 120, ellipsis: { tooltip: true } },
   {
+    key: 'planCategory',
+    title: '分类',
+    align: 'center',
+    width: 80,
+    render: (row) => {
+      const cat = row.planCategory;
+      const label = cat === 'shrink' ? '缩水' : cat === 'recommend' ? '智选' : cat === 'full' ? '全彩种' : '-';
+      const type = cat === 'shrink' ? 'info' : cat === 'recommend' ? 'warning' : cat === 'full' ? 'success' : 'default';
+      return <NTag type={type as NaiveUI.ThemeColor} size="small" bordered={false}>{label}</NTag>;
+    }
+  },
+  {
     key: 'memberType',
     title: '会员类型',
     align: 'center',

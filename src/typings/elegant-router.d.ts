@@ -84,6 +84,7 @@ declare module "@elegant-router/types" {
     "member": "/member";
     "member_order": "/member/order";
     "member_plan": "/member/plan";
+    "member_pricing": "/member/pricing";
     "member_user": "/member/user";
     "message": "/message";
     "message_inbox": "/message/inbox";
@@ -278,6 +279,7 @@ declare module "@elegant-router/types" {
     | "match_odds"
     | "member_order"
     | "member_plan"
+    | "member_pricing"
     | "member_user"
     | "message_inbox"
     | "message_log"

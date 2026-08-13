@@ -247,6 +247,7 @@ const local: App.I18n.Schema = {
     match_datasource: '数据源管理',
     member: '会员管理',
     member_plan: '会员套餐',
+    member_pricing: '定价模型',
     member_user: '用户会员',
     member_order: '订单管理',
     finance: '财务管理',

@@ -20,6 +20,7 @@ const paramCategories = [
   { key: 'sign', label: '签到配置', icon: 'mdi:calendar-check' },
   { key: 'integration', label: '第三方集成', icon: 'mdi:api' },
   { key: 'recharge', label: '充值与支付', icon: 'mdi:credit-card-outline' },
+  { key: 'member', label: '会员设置', icon: 'mdi:account-star-outline' },
   { key: 'app_config', label: 'App端配置', icon: 'mdi:cellphone-cog' }
 ] as const;
 

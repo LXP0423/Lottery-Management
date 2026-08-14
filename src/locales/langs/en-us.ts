@@ -278,6 +278,7 @@ const local: App.I18n.Schema = {
     system_param_sign: 'Sign-in',
     system_param_integration: 'Integrations',
     system_param_recharge: 'Recharge',
+    system_param_member: 'Membership',
     system_param_app_config: 'App Config',
     system_task: 'Scheduled Tasks',
     system_alert: 'Alert Config',

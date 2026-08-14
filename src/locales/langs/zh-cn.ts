@@ -276,6 +276,7 @@ const local: App.I18n.Schema = {
     system_param_sign: '签到配置',
     system_param_integration: '第三方集成',
     system_param_recharge: '充值与支付',
+    system_param_member: '会员设置',
     system_param_app_config: 'App端配置',
     system_task: '定时任务',
     system_alert: '告警配置',

@@ -39,6 +39,7 @@ const categoryMap: Record<string, { label: string; type: NaiveUI.ThemeColor }> =
   sign: { label: '签到配置', type: 'success' },
   integration: { label: '第三方集成', type: 'error' },
   recharge: { label: '充值与支付', type: 'success' },
+  member: { label: '会员设置', type: 'primary' },
   app_config: { label: 'App端配置', type: 'info' }
 };
 

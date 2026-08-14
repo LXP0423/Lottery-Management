@@ -86,6 +86,7 @@ const categoryOptions = [
   { label: '签到配置', value: 'sign' },
   { label: '第三方集成', value: 'integration' },
   { label: '充值与支付', value: 'recharge' },
+  { label: '会员设置', value: 'member' },
   { label: 'App端配置', value: 'app_config' }
 ];
 

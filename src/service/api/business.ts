@@ -275,6 +275,15 @@ export interface PlatformStatsDTO {
 
 // ===================== API 接口 =====================
 
+/** 设置用户多设备策略(2026-09-22): 1=会话互斥(默认) 2=多设备类型登录 3=设备数量限制 */
+export function fetchSetDevicePolicy(data: { userName: string; multipleDevicePolicy: number }) {
+  return request<null>({
+    url: '/Users/device-policy',
+    method: 'put',
+    data
+  });
+}
+
 /** 用户搜索（后台） */
 export function fetchUserSearch(params: {
   page?: number;

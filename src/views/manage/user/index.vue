@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { NButton, NPopconfirm, NTag } from 'naive-ui';
 import { enableStatusRecord, userGenderRecord } from '@/constants/business';
-import { fetchGetUserList } from '@/service/api';
+import { fetchGetUserList, fetchSetDevicePolicy } from '@/service/api';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { $t } from '@/locales';
@@ -161,6 +161,40 @@ function handleDelete(id: number) {
 function edit(id: number) {
   handleEdit(id);
 }
+
+// ===== 多设备策略设置(2026-09-22): 输入用户名改策略, 后端登录时执行互斥/限数 =====
+const policyModalVisible = ref(false);
+const policyUserName = ref('');
+const policyValue = ref<number>(1);
+const policySubmitting = ref(false);
+const policyOptions = [
+  { label: '会话互斥（一号一机，新登录踢掉其他设备）', value: 1 },
+  { label: '多设备类型登录（同平台互斥，跨平台可并存）', value: 2 },
+  { label: '设备数量限制（最多3台，超限踢最久未活跃的）', value: 3 }
+];
+
+function openPolicyModal() {
+  policyUserName.value = '';
+  policyValue.value = 1;
+  policyModalVisible.value = true;
+}
+
+async function handlePolicySubmit() {
+  if (!policyUserName.value.trim()) {
+    window.$message?.warning('请输入用户名');
+    return;
+  }
+  policySubmitting.value = true;
+  const { error } = await fetchSetDevicePolicy({
+    userName: policyUserName.value.trim(),
+    multipleDevicePolicy: policyValue.value
+  });
+  policySubmitting.value = false;
+  if (!error) {
+    window.$message?.success('设备策略已更新');
+    policyModalVisible.value = false;
+  }
+}
 </script>
 
 <template>
@@ -168,14 +202,17 @@ function edit(id: number) {
     <UserSearch v-model:model="searchParams" @search="getDataByPage" />
     <NCard :title="$t('page.manage.user.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
-        <TableHeaderOperation
-          v-model:columns="columnChecks"
-          :disabled-delete="checkedRowKeys.length === 0"
-          :loading="loading"
-          @add="handleAdd"
-          @delete="handleBatchDelete"
-          @refresh="getData"
-        />
+        <div class="flex items-center gap-8px">
+          <NButton size="small" @click="openPolicyModal">设备策略</NButton>
+          <TableHeaderOperation
+            v-model:columns="columnChecks"
+            :disabled-delete="checkedRowKeys.length === 0"
+            :loading="loading"
+            @add="handleAdd"
+            @delete="handleBatchDelete"
+            @refresh="getData"
+          />
+        </div>
       </template>
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
@@ -196,6 +233,26 @@ function edit(id: number) {
         :row-data="editingData"
         @submitted="getDataByPage"
       />
+      <!-- 多设备策略设置(2026-09-22) -->
+      <NModal
+        v-model:show="policyModalVisible"
+        preset="card"
+        title="设置多设备策略"
+        class="w-400px"
+      >
+        <NSpace vertical :size="16">
+          <NFormItem label="用户名" required>
+            <NInput v-model:value="policyUserName" placeholder="输入要设置的用户名" />
+          </NFormItem>
+          <NFormItem label="登录策略" required>
+            <NSelect v-model:value="policyValue" :options="policyOptions" />
+          </NFormItem>
+          <NSpace justify="end">
+            <NButton @click="policyModalVisible = false">取消</NButton>
+            <NButton type="primary" :loading="policySubmitting" @click="handlePolicySubmit">确认设置</NButton>
+          </NSpace>
+        </NSpace>
+      </NModal>
     </NCard>
   </div>
 </template>

@@ -1,4 +1,5 @@
 import type { AxiosResponse } from 'axios';
+import type { RequestInstanceState } from './type';
 import { BACKEND_ERROR_CODE, createFlatRequest, createRequest } from '@sa/axios';
 import { useAuthStore } from '@/store/modules/auth';
 import { localStg } from '@/utils/storage';
@@ -116,7 +117,7 @@ export const request = createFlatRequest<App.Service.Response>(
         return;
       }
 
-      showErrorMsg(request.state, message);
+      showErrorMsg(request.state as RequestInstanceState, message);
     }
   }
 );

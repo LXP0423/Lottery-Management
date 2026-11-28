@@ -1,5 +1,31 @@
 import { request } from '../request';
 
+export type SportCollectionSource = 'sporttery' | '500' | 'paused';
+
+export interface SportCollectionModule {
+  key: string;
+  name: string;
+  sport: 'football' | 'basketball';
+  schedule: string;
+  source: SportCollectionSource;
+  defaultSource?: SportCollectionSource;
+  availableSources: SportCollectionSource[];
+}
+
+export interface SportCollectionSettings {
+  version: string;
+  updatedAt?: string | null;
+  modules: SportCollectionModule[];
+}
+
+export function fetchSportCollectionSettings() {
+  return request<SportCollectionSettings>({ url: '/SportCollection', method: 'get' });
+}
+
+export function saveSportCollectionSettings(version: string, sources: Record<string, SportCollectionSource>) {
+  return request<SportCollectionSettings>({ url: '/SportCollection', method: 'put', data: { version, sources } });
+}
+
 // ===================== 类型定义 =====================
 
 /** 分页结果 */

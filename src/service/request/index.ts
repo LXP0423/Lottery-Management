@@ -1,5 +1,4 @@
 import type { AxiosResponse } from 'axios';
-import type { RequestInstanceState } from './type';
 import { BACKEND_ERROR_CODE, createFlatRequest, createRequest } from '@sa/axios';
 import { useAuthStore } from '@/store/modules/auth';
 import { localStg } from '@/utils/storage';
@@ -11,7 +10,7 @@ import type { RequestInstanceState } from './type';
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 const { baseURL, otherBaseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
 
-export const request = createFlatRequest<App.Service.Response>(
+export const request = createFlatRequest<App.Service.Response, unknown, RequestInstanceState>(
   {
     baseURL,
     headers: {
@@ -22,8 +21,8 @@ export const request = createFlatRequest<App.Service.Response>(
     defaultState: {
       errMsgStack: [],
       refreshTokenPromise: null
-    } as RequestInstanceState,
-    transform(response: AxiosResponse<App.Service.Response<any>>) {
+    },
+    transform(response) {
       // 后端返回 { success, status, message, data }，取 data 字段
       return response.data.data;
     },
@@ -117,7 +116,7 @@ export const request = createFlatRequest<App.Service.Response>(
         return;
       }
 
-      showErrorMsg(request.state as RequestInstanceState, message);
+      showErrorMsg(request.state, message);
     }
   }
 );

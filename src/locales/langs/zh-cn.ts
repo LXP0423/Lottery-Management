@@ -244,7 +244,7 @@ const local: App.I18n.Schema = {
     match_football: '足球赛事',
     match_basketball: '篮球赛事',
     match_odds: '赔率监控',
-    match_datasource: '数据源管理',
+    match_datasource: '竞彩数据采集',
     member: '会员管理',
     member_plan: '会员套餐',
     member_pricing: '定价模型',

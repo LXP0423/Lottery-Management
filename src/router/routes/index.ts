@@ -105,7 +105,7 @@ const customRoutes: CustomRoute[] = [
 const hiddenRoutePrefixes = ['about', 'alova', 'function', 'plugin', 'pro-naive', 'multi-menu', 'user-center', 'manage', 'home'];
 
 /** 业务路由的图标和排序配置 */
-const routeMetaConfig: Record<string, { icon?: string; order?: number; children?: Record<string, { icon?: string; order?: number }> }> = {
+const routeMetaConfig: Record<string, { icon?: string; order?: number; children?: Record<string, { icon?: string; order?: number; roles?: string[] }> }> = {
   dashboard: { icon: 'mdi:view-dashboard-outline', order: 1 },
   user: {
     icon: 'mdi:account-group-outline', order: 2,
@@ -146,7 +146,7 @@ const routeMetaConfig: Record<string, { icon?: string; order?: number; children?
       match_football: { icon: 'mdi:soccer', order: 1 },
       match_basketball: { icon: 'mdi:basketball', order: 2 },
       match_odds: { icon: 'mdi:chart-donut', order: 3 },
-      match_datasource: { icon: 'mdi:database-cog-outline', order: 4 }
+      match_datasource: { icon: 'mdi:database-cog-outline', order: 4, roles: ['R_ADMIN', 'R_SUPER'] }
     }
   },
   member: {
@@ -225,7 +225,8 @@ function applyRouteMeta(routes: ElegantRoute[]): ElegantRoute[] {
               meta: {
                 ...child.meta,
                 icon: childConfig.icon || child.meta?.icon,
-                order: childConfig.order ?? child.meta?.order
+                order: childConfig.order ?? child.meta?.order,
+                roles: childConfig.roles ?? child.meta?.roles
               }
             };
             // 三级菜单（如 lottery_config 下还有子菜单）

@@ -246,7 +246,7 @@ const local: App.I18n.Schema = {
     match_football: 'Football Matches',
     match_basketball: 'Basketball Matches',
     match_odds: 'Odds Monitor',
-    match_datasource: 'Data Source',
+    match_datasource: 'Sports Data Collection',
     member: 'Member Management',
     member_plan: 'Member Packages',
     member_pricing: 'Pricing Models',
